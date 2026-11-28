@@ -16,13 +16,23 @@ using Npgsql;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 CoreConfiguration.LoadLocalEnvironment(builder.Environment.IsDevelopment());
 builder.Configuration.AddEnvironmentVariables();
+if (await DeploymentCommands.TryRunAsync(args)) { return; }
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(CoreConfiguration.ConnectionString()));
 builder.Services.AddSingleton<CoreDatabase>();
 builder.Services.AddSingleton(_ => CoreConfiguration.Storage(builder.Environment.IsDevelopment()));
 builder.Services.AddSingleton<CoreService>();
-builder.Services.AddAntiforgery(options => { options.HeaderName = "X-CSRF-Token"; options.Cookie.SameSite = SameSiteMode.Strict; });
-builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(CoreConfiguration.Root(), ".codex_tmp", "session-keys"))).SetApplicationName("HTQLHDK.Core13");
+builder.Services.AddAntiforgery(options => { options.HeaderName = "X-CSRF-Token"; options.Cookie.SameSite = SameSiteMode.Strict; options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always; });
+var protectionBuilder = builder.Services.AddDataProtection().SetApplicationName("HTQLHDK.Core13");
+if (string.Equals(Environment.GetEnvironmentVariable("HTQLHDK_STORAGE_PROVIDER"), "S3", StringComparison.OrdinalIgnoreCase))
+{
+    builder.Services.AddOptions<Microsoft.AspNetCore.DataProtection.KeyManagement.KeyManagementOptions>()
+        .Configure<Protection>((options, protection) => options.XmlRepository = new SessionKeyRepository(protection.ObjectStorage, protection));
+}
+else
+{
+    protectionBuilder.PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(CoreConfiguration.Root(), ".codex_tmp", "session-keys")));
+}
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
 {
     options.Cookie.Name = "htqlhdk.session"; options.Cookie.HttpOnly = true; options.Cookie.SameSite = SameSiteMode.Strict;

@@ -225,7 +225,7 @@ public sealed partial class CoreService
             await db.ExecuteAsync("UPDATE scan_run SET report_status='Processed',report_object_key=@key,report_sha256=@hash,report_size_bytes=@size,report_format=@format,report_key_ref='local-aes-v1',report_received_at=now(),zap_version=@version WHERE id=@id", ct,
                 ("id", id), ("key", objectKey), ("hash", hash), ("size", bytes.LongLength), ("format", report.Format), ("version", report.Version));
         }
-        catch { protection.Remove(objectKey); throw; }
+        catch { await protection.RemoveAsync(objectKey, CancellationToken.None); throw; }
         return await RunDetailAsync(db, actor, id, ct);
     }
 

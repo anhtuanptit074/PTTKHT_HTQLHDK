@@ -50,20 +50,134 @@ Chỉ đóng phát hiện sau khắc phục khi báo cáo quét xác minh đã x
 | `ops/core-migrations` | Migration lõi và xét duyệt, checksum và kiểm thử ràng buộc |
 | `tests/core13` | Kiểm thử nghiệp vụ và phân quyền qua HTTP |
 
-Không commit `.env.local`, khóa mã hóa, cookie, mật khẩu mẫu, báo cáo gốc hoặc dữ liệu lỗ hổng thật. Migration đã áp dụng được giữ bất biến. Đọc báo cáo chạy thử và thiết kế 13 bảng.
+Không commit `.env.local`, `.env.cloud`, khóa mã hóa, cookie, mật khẩu mẫu, báo cáo gốc hoặc dữ liệu lỗ hổng thật. Migration đã áp dụng được giữ bất biến.
 
-## Triển khai hosting
+## Hybrid Cloud – Local Scanner
 
-Build frontend bằng `npm ci` và `npm run build` tại `src/frontend`.
-Publish riêng API và Worker bằng `dotnet publish <đường dẫn csproj> -c Release`.
-Hosting cần phục vụ frontend qua HTTPS và chuyển `/api/*` tới API cùng origin.
-Tạo PostgreSQL 17 và áp dụng migration V001 → V002 → V003 trong `ops/core-migrations`.
-Đặt `HTQLHDK_SCHEMA_MODEL=core13`, `HTQLHDK_ENVIRONMENT=Production`,
-`ASPNETCORE_ENVIRONMENT=Production` cho API và `DOTNET_ENVIRONMENT=Production` cho Worker.
-Cấp cấu hình database, khóa mã hóa 32 byte qua `HTQLHDK_ENCRYPTION_KEY_FILE`,
-`HTQLHDK_ARTIFACT_ROOT` và `HTQLHDK_APP_ROOT` riêng cho môi trường triển khai.
-API và Worker cần truy cập artifact và dùng cùng khóa mã hóa; lưu dữ liệu và khóa phiên trên volume bền vững.
-Bật ZAP cần Docker CLI/daemon và cấu hình network, mount phù hợp.
-`compose.yaml` và script migration hiện phục vụ local; cần cấu hình triển khai,
-migration production, tạo ADMIN đầu tiên, HTTPS và backup trước khi vận hành.
-Repository này chưa có Dockerfile hoặc pipeline tự động deploy.
+Frontend chạy trên Vercel; API .NET 10 và PostgreSQL 17 chạy trên Render.
+Worker trên Windows đọc lịch trực tiếp từ PostgreSQL cloud, chạy ZAP bằng Docker Desktop
+và nhập kết quả. Worker không nhận việc qua một API agent và không cần mở cổng vào máy Windows.
+API và worker dùng chung một bucket S3 riêng tư và cùng khóa mã hóa 32 byte.
+Không chạy worker cloud trên Render.
+
+### 1. Chuẩn bị bucket và cấu hình riêng
+
+Tạo bucket riêng tư trên dịch vụ tương thích S3 (nhà cung cấp cần hỗ trợ Put/Get/Delete/ListObjectsV2).
+Cấp credential có quyền đọc/ghi/xóa object và liệt kê bucket theo prefix `htqlhdk/`.
+Không bật public bucket. Giữ endpoint HTTPS, region, bucket và credential ngoài Git.
+Nếu nhà cung cấp dùng region `auto`, đặt đúng giá trị đó trong cấu hình.
+Với Cloudflare R2, dùng endpoint S3 của account, region `auto`. Mã nhận diện hostname
+`*.r2.cloudflarestorage.com` và dùng upload HTTPS không streaming payload signing theo
+[hướng dẫn R2](https://developers.cloudflare.com/r2/examples/aws/aws-sdk-net/).
+Endpoint tùy chỉnh cần chế độ này có thể đặt `HTQLHDK_S3_DISABLE_PAYLOAD_SIGNING=true`
+ở cả API và worker; chế độ này chỉ được phép qua HTTPS.
+
+Chạy bằng PowerShell 7 tại thư mục repository:
+
+```powershell
+./scripts/new-cloud-config.ps1
+```
+
+Script tạo `.env.cloud` đã bị Git bỏ qua, sinh khóa mã hóa, mật khẩu runtime và ADMIN ngẫu nhiên.
+Điền các placeholder database/S3 còn lại. Định dạng file là `TEN=giá trị` không bọc dấu nháy;
+giá trị mật khẩu chứa dấu chấm phẩy phải được quote theo định dạng connection string Npgsql.
+Lưu bản sao khóa mã hóa an toàn: đổi hoặc mất khóa sẽ làm mất khả năng đọc file và đối chiếu fingerprint cũ.
+Đây là hướng dẫn cho database cloud mới; không tự động chuyển database/file của bản local.
+
+### 2. Render: API và PostgreSQL
+
+Trong tài khoản Render, tạo Blueprint từ repository này, nhánh `main`, file `render.yaml`.
+Blueprint dùng Dockerfile gốc, PostgreSQL 17 cùng region Singapore và plan free cho đồ án.
+Xem giới hạn plan trước khi tạo: API Free có thể ngủ sau 15 phút; PostgreSQL Free hết hạn sau 30 ngày.
+Nếu cần giữ dữ liệu lâu hơn, chọn plan phù hợp trước khi hết hạn và thực hiện backup riêng.
+
+Điền secret được Render yêu cầu từ `.env.cloud`: mật khẩu `htqlhdk_app`, khóa base64 và các biến S3.
+API dùng hostname database nội bộ và tài khoản `htqlhdk_app`, không dùng tài khoản migrator.
+Không khai báo `HTQLHDK_DATABASE_URL` bằng tài khoản owner trong service API.
+Không đặt mật khẩu ADMIN/migrator trong biến môi trường chạy thường xuyên của API.
+
+Trong trang PostgreSQL, thêm IP public của mạng Windows dưới dạng `/32` vào danh sách
+external access. Blueprint mặc định chặn toàn bộ kết nối ngoài; cập nhật khi IP nhà mạng thay đổi.
+Trong `.env.cloud`, đặt hostname hoặc URL **external** để máy Windows kết nối qua TLS.
+`HTQLHDK_DATABASE_URL` chấp nhận chuỗi Npgsql hoặc URL `postgresql://...` của Render.
+
+Chạy lần lượt:
+
+```powershell
+./scripts/cloud.ps1 -Action Migrate
+./scripts/cloud.ps1 -Action BootstrapAdmin
+./scripts/cloud.ps1 -Action CheckStorage
+```
+
+`Migrate` dùng `HTQLHDK_MIGRATION_DATABASE_URL` (tài khoản owner/migrator), kiểm checksum,
+áp dụng V001–V003, ghi ledger riêng và cấp quyền DML cho `htqlhdk_app`.
+Chạy lại sẽ bỏ qua migration đã áp dụng; không sửa migration đã chạy.
+Nếu runtime role đã tồn tại, lệnh không thay đổi mật khẩu của role đó.
+Không dùng lệnh này để tiếp quản schema local/cũ chưa có ledger cloud.
+
+`BootstrapAdmin` dùng kết nối runtime, chỉ tạo ADMIN đầu tiên, không reset ADMIN đã có.
+Sau khi thành công, bỏ `HTQLHDK_MIGRATION_DATABASE_URL` và các biến
+`HTQLHDK_BOOTSTRAP_ADMIN_*` khỏi `.env.cloud` đang dùng cho worker; lưu credential quản trị riêng.
+`CheckStorage` thử upload/read/delete một object đã mã hóa trên bucket thật.
+
+Xác nhận API Render trả `Healthy` tại `/health/ready`. `/health/live` chỉ xác nhận tiến trình chạy.
+API dùng cổng `10000`, bind `0.0.0.0`. TLS được Render kết thúc bên ngoài container.
+
+### 3. Vercel: frontend và proxy API
+
+Import cùng repository vào Vercel, chọn Root Directory `src/frontend`, framework Vite,
+Node.js 24, build `npm run build`, output `dist`, install `npm ci`.
+Đặt biến môi trường **HTQLHDK_API_ORIGIN** cho môi trường muốn deploy, ví dụ
+`https://ten-api-thuc-te.onrender.com` (không thêm `/api`).
+File `src/frontend/vercel.mjs` đọc biến này để tạo rewrite `/api/*` tới `/api/*` trên Render.
+Thiếu origin HTTPS hợp lệ thì cấu hình sẽ báo lỗi; không fallback về máy local.
+
+Frontend tiếp tục dùng cookie cùng origin và CSRF, không cần CORS wildcard.
+Không tạo Vercel Function để trung chuyển API. Kiểm tra upload thực tế qua external rewrite;
+API giới hạn multipart 50 MiB và proxy/provider có thể có giới hạn riêng.
+GET/CSRF chờ tối đa 90 giây để chịu được cold start; thao tác ghi không tự động retry.
+API lưu key ring đăng nhập dưới dạng object mã hóa `htqlhdk/session/`, không phụ thuộc ổ đĩa tạm.
+
+### 4. Windows: worker local
+
+Bật Docker Desktop ở chế độ Linux containers. Máy cần .NET SDK 10.0.400, Git và mạng Internet.
+Dùng đúng `.env.cloud` với kết nối database external, bucket, prefix và khóa mã hóa trùng API.
+
+```powershell
+./scripts/cloud.ps1 -Action Worker
+```
+
+Giữ cửa sổ worker chạy. Script dừng theo Ctrl+C, không tự cài Windows Service hay tác vụ khởi động.
+Máy tắt/ngủ, Docker dừng hoặc mất mạng thì quét bị gián đoạn. Lịch chỉ được xử lý khi worker chạy;
+sau khi bật lại, kiểm tra các lần quét quá hạn trước khi tiếp tục.
+Worker hiện thực hiện từng lần quét; container ZAP mặc định giới hạn 2 CPU, 2 GiB RAM.
+Thư mục tạm là `local-data/cloud/zap-work`; báo cáo/bằng chứng chính thức nằm trong bucket.
+Website mục tiêu phải truy cập được từ container ZAP; localhost trong container không phải Windows.
+
+### 5. Kiểm tra triển khai và cập nhật
+
+Kiểm tra đăng nhập/CSRF, tạo tài khoản, tài sản và phân quyền; lập lịch đã được duyệt,
+chạy worker, xem báo cáo từ Vercel và tải bằng chứng. Khởi động lại API để kiểm tra phiên đăng nhập.
+Chỉ quét website có quyền kiểm thử và phạm vi đã được duyệt.
+Kiểm tra forwarded headers/IP thật trước khi tăng số người dùng: rate limiter hiện dựa trên IP
+kết nối tới API, có thể gộp người dùng đi qua proxy; không tin header IP tùy ý từ client.
+
+Vercel/Render có thể tự deploy nhánh Git đã liên kết. Windows worker không tự cập nhật:
+dừng worker, `git pull --ff-only`, chạy migration mới bằng tài khoản migrator nếu có, rồi khởi động lại.
+Giữ API/worker cùng phiên bản; không tự deploy thay đổi schema khi chưa có kế hoạch tương thích.
+
+Kiểm thử tích hợp cloud bằng container tạm, không dùng tài khoản cloud thật:
+
+```powershell
+python tests/cloud/run.py
+```
+
+Harness tạo PostgreSQL và Adobe S3Mock riêng rồi gỡ khi xong; kiểm migration chạy lại,
+bootstrap không tạo trùng ADMIN, quyền runtime, báo cáo mã hóa và key ring dùng chung.
+S3Mock không xác nhận quyền IAM/TLS/chữ ký của nhà cung cấp thật; vẫn phải chạy `CheckStorage`
+và kiểm tra luồng trên deployment thật sau khi cấp credential.
+
+Tham khảo: [Render Blueprint](https://render.com/docs/blueprint-spec),
+[Render Free](https://render.com/docs/free),
+[Render PostgreSQL](https://render.com/docs/postgresql-creating-connecting),
+[Vercel programmatic config](https://vercel.com/docs/project-configuration/vercel-ts).

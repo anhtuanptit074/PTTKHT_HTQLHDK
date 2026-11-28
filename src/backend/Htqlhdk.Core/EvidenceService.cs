@@ -19,7 +19,7 @@ public sealed partial class CoreService
             await db.ExecuteAsync("UPDATE remediation_ticket SET evidence_object_key=@key,evidence_sha256=@hash,evidence_key_ref='local-aes-v1',evidence_summary_masked=@summary,updated_by=@actor,updated_at=now() WHERE id=@id", ct,
                 ("id", id), ("key", key), ("hash", Convert.ToHexStringLower(SHA256.HashData(bytes))), ("summary", Protection.Mask(summary)), ("actor", actor.Id));
         }
-        catch { protection.Remove(key); throw; }
+        catch { await protection.RemoveAsync(key, CancellationToken.None); throw; }
         return await TicketDetailAsync(db, actor, id, ct);
     }
 

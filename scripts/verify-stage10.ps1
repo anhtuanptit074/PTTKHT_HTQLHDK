@@ -13,6 +13,8 @@ function Assert-True([bool]$Condition, [string]$Message) {
 $requiredFiles = @(
     '.editorconfig', '.gitattributes', '.gitignore', '.env.local.example',
     'global.json', 'Directory.Build.props', 'NuGet.Config', 'HTQLHDK.slnx', 'compose.yaml',
+    'Dockerfile', '.dockerignore', 'render.yaml', '.env.cloud.example',
+    'src/frontend/vercel.mjs', 'scripts/cloud.ps1', 'scripts/new-cloud-config.ps1',
     'src/backend/Htqlhdk.Api/Htqlhdk.Api.csproj',
     'src/backend/Htqlhdk.Worker/Htqlhdk.Worker.csproj',
     'src/frontend/package.json', 'src/frontend/package-lock.json',

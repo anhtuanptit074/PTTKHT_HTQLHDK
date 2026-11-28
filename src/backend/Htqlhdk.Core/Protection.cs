@@ -4,16 +4,21 @@ using System.Text.RegularExpressions;
 
 namespace Htqlhdk.Core;
 
-public sealed partial class Protection
+public sealed partial class Protection : IDisposable
 {
     private readonly byte[] key;
-    private readonly string root;
+    public IObjectStorage ObjectStorage { get; }
     public Protection(string keyFile, string storageRoot)
     {
         key = File.ReadAllBytes(keyFile);
         Fields.Require(key.Length == 32, "Khóa mã hóa phải có 32 byte.");
-        root = Path.GetFullPath(storageRoot);
-        Directory.CreateDirectory(root);
+        ObjectStorage = new FileObjectStorage(storageRoot);
+    }
+    public Protection(byte[] encryptionKey, IObjectStorage storage)
+    {
+        Fields.Require(encryptionKey.Length == 32, "Khóa mã hóa phải có 32 byte.");
+        key = encryptionKey.ToArray();
+        ObjectStorage = storage;
     }
     public byte[] Encrypt(ReadOnlySpan<byte> content)
     {
@@ -36,18 +41,20 @@ public sealed partial class Protection
     public async Task<string> StoreAsync(byte[] content, CancellationToken ct)
     {
         string name = Guid.NewGuid().ToString("N") + ".enc";
-        await File.WriteAllBytesAsync(Path.Combine(root, name), Encrypt(content), ct);
+        await ObjectStorage.PutAsync(name, Encrypt(content), ct);
         return name;
     }
     public async Task<byte[]> ReadAsync(string name, CancellationToken ct)
     {
         Fields.Require(Path.GetFileName(name) == name && name.EndsWith(".enc", StringComparison.Ordinal), "Tệp không hợp lệ.");
-        return Decrypt(await File.ReadAllBytesAsync(Path.Combine(root, name), ct));
+        return Decrypt(await ObjectStorage.GetAsync(name, ct));
     }
-    public void Remove(string name)
+    public Task RemoveAsync(string name, CancellationToken ct)
     {
-        if (Path.GetFileName(name) == name) { File.Delete(Path.Combine(root, name)); }
+        Fields.Require(Path.GetFileName(name) == name && name.EndsWith(".enc", StringComparison.Ordinal), "Tệp không hợp lệ.");
+        return ObjectStorage.DeleteAsync(name, ct);
     }
+    public void Dispose() { CryptographicOperations.ZeroMemory(key); (ObjectStorage as IDisposable)?.Dispose(); }
     public static string Url(string value)
     {
         if (!Uri.TryCreate(value, UriKind.Absolute, out Uri? uri)) { return "[URL đã che]"; }

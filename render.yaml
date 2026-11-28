@@ -1,0 +1,63 @@
+# Demo plan: free API may sleep; free PostgreSQL expires after 30 days.
+# No deployment is created until this Blueprint is applied in your Render account.
+services:
+  - type: web
+    name: htqlhdk-api
+    runtime: docker
+    plan: free
+    region: singapore
+    repo: https://github.com/anhtuanptit074/PTTKHT_HTQLHDK
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/live
+    envVars:
+      - key: HTQLHDK_STORAGE_PROVIDER
+        value: S3
+      - key: HTQLHDK_SCHEMA_MODEL
+        value: core13
+      - key: HTQLHDK_ENVIRONMENT
+        value: Production
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: HTQLHDK_ZAP_ENABLED
+        value: "false"
+      - key: HTQLHDK_DB_HOST
+        fromDatabase:
+          name: htqlhdk-db
+          property: host
+      - key: HTQLHDK_DB_PORT
+        fromDatabase:
+          name: htqlhdk-db
+          property: port
+      - key: HTQLHDK_DB_NAME
+        fromDatabase:
+          name: htqlhdk-db
+          property: database
+      - key: HTQLHDK_DB_APP_USER
+        value: htqlhdk_app
+      - key: HTQLHDK_DB_APP_PASSWORD
+        sync: false
+      - key: HTQLHDK_ENCRYPTION_KEY_BASE64
+        sync: false
+      - key: HTQLHDK_S3_ENDPOINT
+        sync: false
+      - key: HTQLHDK_S3_REGION
+        sync: false
+      - key: HTQLHDK_S3_BUCKET
+        sync: false
+      - key: HTQLHDK_S3_PREFIX
+        value: htqlhdk
+      - key: HTQLHDK_S3_ACCESS_KEY_ID
+        sync: false
+      - key: HTQLHDK_S3_SECRET_ACCESS_KEY
+        sync: false
+databases:
+  - name: htqlhdk-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "17"
+    databaseName: htqlhdk
+    user: htqlhdk_migrator
+    # Add your Windows public IP/CIDR in Render before running setup/worker.
+    ipAllowList: []

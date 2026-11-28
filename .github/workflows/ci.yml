@@ -31,7 +31,7 @@ jobs:
       - name: Build backend
         run: dotnet build HTQLHDK.slnx --configuration Release
       - name: Test backend
-        run: dotnet test HTQLHDK.slnx --configuration Release --no-build --filter 'TestCategory!=DatabaseIntegration'
+        run: dotnet test HTQLHDK.slnx --configuration Release --no-build --filter 'TestCategory!=DatabaseIntegration&TestCategory!=CloudIntegration'
       - name: Lint frontend
         working-directory: src/frontend
         run: npm run lint
@@ -50,6 +50,19 @@ jobs:
       - name: Audit NuGet dependencies
         run: dotnet list HTQLHDK.slnx package --vulnerable --include-transitive
 
+
+  cloud-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.400
+      - name: Verify fresh migration, runtime grants, S3 and session persistence
+        run: python3 tests/cloud/run.py
+      - name: Build Render API image
+        run: docker build -t htqlhdk-api-ci .
 
   core13-integration:
     runs-on: ubuntu-latest

@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Htqlhdk.Core/Htqlhdk.Core.csproj" />
+    <Content Include="../../../ops/core-migrations/*.sql;../../../ops/core-migrations/*__manifest.json" Link="migrations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

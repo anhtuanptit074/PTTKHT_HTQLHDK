@@ -1,0 +1,14 @@
+.git
+.codex_tmp
+.env*
+secrets
+local-data
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/coverage
+tests
+src/frontend
+src/backend/Htqlhdk.Worker
+publish

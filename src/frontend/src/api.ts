@@ -21,7 +21,16 @@ export class ApiError extends Error {
 }
 
 export async function refreshCsrf() {
-  const response = await fetch('/api/v1/auth/csrf', { credentials: 'same-origin' });
+  const response = await fetch('/api/v1/auth/csrf', {
+    credentials: 'same-origin',
+    signal: AbortSignal.timeout(90000),
+  });
+  if (!response.ok)
+    throw new ApiError(
+      'Dịch vụ đang khởi động. Vui lòng thử lại.',
+      response.status,
+      'CSRF_UNAVAILABLE',
+    );
   const data = (await response.json()) as { token: string };
   csrf = data.token;
 }
@@ -42,7 +51,7 @@ export async function request<T>(
     headers,
     credentials: 'same-origin',
     body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
-    signal: method === 'GET' ? AbortSignal.timeout(15000) : undefined,
+    signal: method === 'GET' ? AbortSignal.timeout(90000) : undefined,
   }).catch(() => {
     throw new ApiError(
       'Không thể kết nối hệ thống. Vui lòng kiểm tra dịch vụ và thử lại.',

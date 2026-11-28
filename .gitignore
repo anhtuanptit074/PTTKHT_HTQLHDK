@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.local.example
+!.env.cloud.example
 **/appsettings.*.Local.json
 secrets/
 *.pfx
