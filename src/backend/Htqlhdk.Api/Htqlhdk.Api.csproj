@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Htqlhdk.Api</RootNamespace>
+    <AssemblyName>Htqlhdk.Api</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Htqlhdk.Core/Htqlhdk.Core.csproj" />
+  </ItemGroup>
+</Project>

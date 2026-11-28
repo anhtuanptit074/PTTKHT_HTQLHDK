@@ -1,0 +1,10 @@
+{
+  "@version": "DEMO-SIMULATED",
+  "demoNotice": "Du lieu mo phong cho nhanh da sua; alerts rong khong tu chung minh coverage day du hoac website thuc da an toan.",
+  "site": [
+    {
+      "@name": "https://demo-flow.example.invalid/",
+      "alerts": []
+    }
+  ]
+}

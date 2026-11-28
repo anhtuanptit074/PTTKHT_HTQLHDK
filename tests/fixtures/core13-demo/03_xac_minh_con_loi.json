@@ -1,0 +1,27 @@
+{
+  "@version": "DEMO-SIMULATED",
+  "demoNotice": "Du lieu mo phong cho nhanh xac minh van con loi; khong phai ket qua quet website thuc.",
+  "site": [
+    {
+      "@name": "https://demo-flow.example.invalid/",
+      "alerts": [
+        {
+          "pluginid": "10020",
+          "name": "[DEMO] Thiếu header chống clickjacking",
+          "riskcode": "2",
+          "confidence": "2",
+          "desc": "Mô phỏng: lần xác minh vẫn tìm thấy cùng phát hiện trên trang chủ.",
+          "solution": "Kiểm tra lại cấu hình header tại reverse proxy và ứng dụng.",
+          "cweid": "1021",
+          "instances": [
+            {
+              "uri": "https://demo-flow.example.invalid/",
+              "method": "GET",
+              "param": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

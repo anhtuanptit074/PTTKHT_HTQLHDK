@@ -1,0 +1,7 @@
+ĐÂY LÀ BẰNG CHỨNG MÔ PHỎNG CHO DEMO, KHÔNG PHẢI KẾT QUẢ KIỂM TRA WEBSITE THỰC.
+
+Tài sản: https://demo-flow.example.invalid/
+Vấn đề mô phỏng: thiếu chính sách chống clickjacking.
+Nguyên nhân mô phỏng: chưa cấu hình header tại reverse proxy.
+Biện pháp mô phỏng: thêm Content-Security-Policy: frame-ancestors 'self'.
+Kết quả mô phỏng: header đã được thêm; yêu cầu ATTT tổ chức xác minh độc lập.

@@ -1,0 +1,27 @@
+{
+  "@version": "DEMO-SIMULATED",
+  "demoNotice": "Du lieu mo phong de demo quy trinh; khong phai ket qua quet website thuc.",
+  "site": [
+    {
+      "@name": "https://demo-flow.example.invalid/",
+      "alerts": [
+        {
+          "pluginid": "10020",
+          "name": "[DEMO] Thiếu header chống clickjacking",
+          "riskcode": "2",
+          "confidence": "2",
+          "desc": "Mô phỏng: phản hồi trang chủ thiếu Content-Security-Policy frame-ancestors.",
+          "solution": "Mô phỏng biện pháp: cấu hình Content-Security-Policy: frame-ancestors 'self'.",
+          "cweid": "1021",
+          "instances": [
+            {
+              "uri": "https://demo-flow.example.invalid/",
+              "method": "GET",
+              "param": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
