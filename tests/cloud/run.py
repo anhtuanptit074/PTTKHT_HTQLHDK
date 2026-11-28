@@ -74,7 +74,10 @@ try:
         'HTQLHDK_S3_ACCESS_KEY_ID': 'cloud-test', 'HTQLHDK_S3_SECRET_ACCESS_KEY': s3_password,
     })
     dotnet = shutil.which('dotnet') or str(Path(os.environ['DOTNET_ROOT']) / ('dotnet.exe' if os.name == 'nt' else 'dotnet'))
-    run([dotnet, 'test', 'HTQLHDK.slnx', '-c', 'Release', '-m:1',
+    # dotnet test only builds test dependencies on a clean Linux runner; build
+    # the API explicitly before launching it for the HTTP/restart checks.
+    run([dotnet, 'build', 'HTQLHDK.slnx', '-c', 'Release', '-m:1'], capture=False)
+    run([dotnet, 'test', 'HTQLHDK.slnx', '-c', 'Release', '--no-build', '-m:1',
          '--filter', 'TestCategory=CloudIntegration'], capture=False)
     with socket.socket() as listener:
         listener.bind(('127.0.0.1', 0))

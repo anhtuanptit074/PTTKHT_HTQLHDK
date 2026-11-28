@@ -34,8 +34,8 @@ public static class LocalSeed
                 ("SHOP-DEMO", "Website bán hàng mẫu", "https://shop.example.invalid/", "owner"),
                 ("PORTAL-DEMO", "Cổng thông tin mẫu", "https://portal.example.invalid/", "owner2") })
             {
-                JsonObject asset = await db.OneAsync("INSERT INTO asset(code,name,base_url,environment,owner_id,security_officer_id,criticality,created_by) VALUES(@code,@name,@url,'Test',@owner,@security,'High',@owner) RETURNING id", ct,
-                    ("code", code), ("name", name), ("url", url), ("owner", users[owner]), ("security", users["security"]));
+                JsonObject asset = await db.OneAsync("INSERT INTO asset(code,name,base_url,environment,owner_id,security_officer_id,operator_id,remediator_id,criticality,created_by) VALUES(@code,@name,@url,'Test',@owner,@security,@operator,@remediator,'High',@owner) RETURNING id", ct,
+                    ("code", code), ("name", name), ("url", url), ("owner", users[owner]), ("security", users["security"]), ("operator", users["operator"]), ("remediator", users["remediator"]));
                 long assetId = asset.Number("id");
                 foreach ((string username, string role) in new[] { ("security", "SECURITY"), ("operator", "SCAN_OPERATOR"), ("remediator", "REMEDIATOR"), ("auditor", "AUDITOR") })
                     await db.ExecuteAsync("INSERT INTO user_role(user_id,role_code,asset_id,granted_by) VALUES(@user,@role,@asset,@admin)", ct, ("user", users[username]), ("role", role), ("asset", assetId), ("admin", users["admin"]));
