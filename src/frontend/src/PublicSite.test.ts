@@ -9,6 +9,8 @@ describe('Public service entry', () => {
     expect(entryPage('/dang-ky')).toBe('register');
     expect(entryPage('/dang-nhap')).toBe('login');
     expect(entryPage('/app')).toBe('workspace');
+    expect(entryPage('/huong-dan')).toBe('guide');
+    expect(entryPage('/huong-dan/')).toBe('guide');
   });
   it('explains the service without presenting illustrated results as real scans', () => {
     const html = renderToStaticMarkup(createElement(PublicSite, { page: 'landing' }));
@@ -31,5 +33,20 @@ describe('Public service entry', () => {
     expect(html).toContain('name="username"');
     expect(html.toLowerCase()).toContain('autocomplete="current-password"');
     expect(html).not.toContain('<select');
+  });
+  it('keeps the guide public and links signed-in readers back to the workspace', () => {
+    const html = renderToStaticMarkup(createElement(PublicSite, { page: 'guide' }));
+    expect(html).toContain('id="dang-ky"');
+    expect(html).toContain('id="khai-bao"');
+    expect(html).toContain('id="pham-vi"');
+    expect(html).toContain('id="lap-lich"');
+    expect(html).toContain('id="ket-qua"');
+    expect(html).toContain('href="/dang-ky"');
+    expect(html).not.toContain('<form');
+    const signedIn = renderToStaticMarkup(
+      createElement(PublicSite, { page: 'guide', sessionName: 'Người dùng' }),
+    );
+    expect(signedIn).toContain('href="/app"');
+    expect(signedIn).not.toContain('href="/dang-ky"');
   });
 });

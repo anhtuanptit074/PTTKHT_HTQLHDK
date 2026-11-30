@@ -2,9 +2,11 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { request } from './api';
 import { Icon } from './Icon';
+import { UserGuide } from './UserGuide';
 import './public-site.css';
 
-export function entryPage(path: string): 'landing' | 'login' | 'register' | 'workspace' {
+export function entryPage(path: string): 'landing' | 'login' | 'register' | 'workspace' | 'guide' {
+  if (path === '/huong-dan' || path === '/huong-dan/') return 'guide';
   if (path === '/dang-nhap') return 'login';
   if (path === '/dang-ky') return 'register';
   if (path === '/app') return 'workspace';
@@ -149,7 +151,7 @@ export function PublicSite({
   error = '',
   sessionName,
 }: {
-  page: 'landing' | 'login' | 'register';
+  page: 'landing' | 'login' | 'register' | 'guide';
   onLogin?: (event: FormEvent<HTMLFormElement>) => Promise<void>;
   loading?: boolean;
   error?: string;
@@ -165,7 +167,13 @@ export function PublicSite({
         <div className="public-container public-header-inner">
           <Brand />
           <nav aria-label="Điều hướng dịch vụ">
-            <a href="/#quy-trinh">Hướng dẫn sử dụng</a>
+            <a
+              href="/huong-dan"
+              className={page === 'guide' ? 'public-nav-link active' : undefined}
+              aria-current={page === 'guide' ? 'page' : undefined}
+            >
+              Hướng dẫn sử dụng
+            </a>
             <a href="/#giai-dap">Câu hỏi thường gặp</a>
           </nav>
           <div className="public-account-actions">
@@ -194,7 +202,9 @@ export function PublicSite({
           </div>
         </div>
       </header>
-      {page === 'landing' ? (
+      {page === 'guide' ? (
+        <UserGuide sessionName={sessionName} />
+      ) : page === 'landing' ? (
         <main id="public-main" className="public-main">
           <section className="public-hero public-container">
             <div className="public-hero-copy">
@@ -214,7 +224,7 @@ export function PublicSite({
                   {sessionName ? 'Vào không gian làm việc' : 'Tạo tài khoản'}
                   <Icon name="arrow" width="18" height="18" />
                 </a>
-                <a className="public-text-link" href="#quy-trinh">
+                <a className="public-text-link" href="/huong-dan">
                   Xem hướng dẫn <span aria-hidden="true">↗</span>
                 </a>
               </div>
@@ -288,6 +298,9 @@ export function PublicSite({
               <div className="public-section-heading">
                 <span className="public-kicker">HƯỚNG DẪN SỬ DỤNG</span>
                 <h2>Bắt đầu với website của bạn</h2>
+                <a className="public-text-link guide-overview-link" href="/huong-dan">
+                  Xem hướng dẫn chi tiết <Icon name="arrow" width="16" height="16" />
+                </a>
               </div>
               <ol>
                 {[
@@ -369,7 +382,7 @@ export function PublicSite({
               <li>Lịch kiểm tra và hồ sơ được phê duyệt</li>
               <li>Kết quả gắn với công việc khắc phục</li>
             </ul>
-            <a className="public-text-link" href="/#quy-trinh">
+            <a className="public-text-link" href="/huong-dan">
               ← Hướng dẫn sử dụng
             </a>
           </aside>
@@ -444,7 +457,7 @@ export function PublicSite({
         <div className="public-container">
           <Brand />
           <p>Quản lý quét lỗ hổng website định kỳ.</p>
-          <a href="/#quy-trinh">Hướng dẫn sử dụng ↗</a>
+          <a href="/huong-dan">Hướng dẫn sử dụng ↗</a>
         </div>
       </footer>
     </div>

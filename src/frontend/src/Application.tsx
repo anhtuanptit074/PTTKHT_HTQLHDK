@@ -494,7 +494,8 @@ export function Application() {
     (tab === 'plans' && has('SCAN_OPERATOR')) ||
     (tab === 'profiles' && has('SCAN_OPERATOR')) ||
     (['users', 'access-grants'].includes(tab) && context?.isAdmin);
-  if (entry === 'landing') return <PublicSite page="landing" sessionName={context?.displayName} />;
+  if (entry === 'landing' || entry === 'guide')
+    return <PublicSite page={entry} sessionName={context?.displayName} />;
   if (checking) return <div className="loading-screen">Đang kết nối hệ thống…</div>;
   if (!context)
     return (
@@ -1027,7 +1028,7 @@ export function Application() {
         </main>
         <footer className="app-footer">
           HTQLHDK <span>Phạm vi quét được duyệt · Dữ liệu nhạy cảm được bảo vệ</span>
-          <a href="/">Giới thiệu dịch vụ</a>
+          <a href="/huong-dan">Hướng dẫn sử dụng</a>
         </footer>
       </div>
       {selected && (
