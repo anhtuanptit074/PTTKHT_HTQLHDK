@@ -346,30 +346,6 @@
   font-size: 8px;
   color: #8390a3;
 }
-.public-principles {
-  border-block: 1px solid #eaf0f7;
-  background: #fbfdff;
-}
-.public-principles > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 22px;
-  padding-block: 25px;
-}
-.public-principles span {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 11px;
-  font-weight: 500;
-  color: #66768e;
-}
-.public-principles svg {
-  color: #7790b3;
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
 .public-section {
   padding-block: 80px;
   scroll-margin-top: 20px;
@@ -387,70 +363,6 @@
   font-size: 14px;
   line-height: 1.9;
   margin: 0;
-}
-.public-services {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
-  margin-top: 36px;
-}
-.public-services article {
-  padding: 29px;
-  border: 1px solid #e5ecf5;
-  border-radius: 15px;
-  background: #fff;
-  transition:
-    border-color 0.2s,
-    transform 0.2s,
-    box-shadow 0.2s;
-}
-.public-services article:hover {
-  border-color: #b9d0f1;
-  box-shadow: 0 12px 32px #1e488409;
-  transform: translateY(-3px);
-}
-.service-icon {
-  width: 49px;
-  height: 49px;
-  border-radius: 13px;
-  background: #edf4ff;
-  color: #4a7ed6;
-  display: grid;
-  place-items: center;
-  margin-bottom: 23px;
-}
-.service-icon-1 {
-  background: #ecf8f4;
-  color: #328f7a;
-}
-.service-icon-2 {
-  background: #f2effc;
-  color: #8470c2;
-}
-.public-services article > span {
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 1.2px;
-  color: #8694a9;
-}
-.public-services h3 {
-  font-size: 17px;
-  font-weight: 600;
-  margin: 12px 0;
-  letter-spacing: -0.4px;
-}
-.public-services p {
-  color: #62738a;
-  font-size: 12px;
-  line-height: 1.95;
-  margin: 0 0 24px;
-}
-.public-services article > small {
-  display: block;
-  border-top: 1px solid #edf2f8;
-  padding-top: 17px;
-  color: #6b88ae;
-  font-size: 10px;
 }
 .public-process {
   background: #f5f9ff;
@@ -540,34 +452,6 @@
   padding-right: 20px;
   margin-bottom: 21px;
 }
-.public-start {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 40px;
-  padding: 38px 42px;
-  margin-bottom: 70px;
-  background: linear-gradient(110deg, #edf5ff, #f6faff);
-  border: 1px solid #dfebfb;
-  border-radius: 18px;
-}
-.public-start h2 {
-  font-size: 27px;
-  line-height: 1.5;
-  margin: 0 0 9px;
-  letter-spacing: -0.8px;
-}
-.public-start p {
-  color: #70849e;
-  font-size: 12px;
-  line-height: 1.9;
-  margin: 0;
-}
-.public-start .primary {
-  flex-shrink: 0;
-  padding: 15px 23px;
-  gap: 20px;
-}
 .public-footer {
   padding-block: 30px;
   border-top: 1px solid #eaf0f6;
@@ -642,37 +526,6 @@
   border-radius: 50%;
   font-size: 10px;
   flex-shrink: 0;
-}
-.auth-assurance {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  border: 1px solid #dfebfa;
-  background: #f5f9ff;
-  padding: 20px;
-  border-radius: 14px;
-  margin: 30px 0;
-  max-width: 430px;
-}
-.auth-assurance-icon {
-  width: 50px;
-  height: 50px;
-  border-radius: 13px;
-  background: #e6efff;
-  color: #5687d0;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-.auth-assurance strong {
-  font-size: 12px;
-  font-weight: 600;
-}
-.auth-assurance p {
-  font-size: 11px;
-  color: #8291a6;
-  line-height: 1.8;
-  margin: 5px 0 0;
 }
 .public-auth-card {
   padding: 35px 38px;
@@ -823,12 +676,6 @@
   .public-auth {
     gap: 45px;
   }
-  .public-services article {
-    padding: 23px;
-  }
-  .public-principles span {
-    font-size: 10px;
-  }
 }
 @media (max-width: 820px) {
   .public-header nav {
@@ -849,20 +696,6 @@
     max-width: 580px;
     width: 100%;
     transform: none;
-  }
-  .public-principles > div {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-  }
-  .public-services {
-    gap: 14px;
-  }
-  .public-services article {
-    padding: 19px;
-  }
-  .public-services h3 {
-    font-size: 15px;
   }
   .public-process ol {
     grid-template-columns: 1fr 1fr;
@@ -885,18 +718,11 @@
     margin-bottom: 0;
   }
   .public-auth-story > p,
-  .public-auth-story ul,
-  .auth-assurance {
+  .public-auth-story ul {
     display: none;
   }
   .public-auth-story > a {
     margin-top: 16px;
-  }
-  .public-start {
-    padding: 30px;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 24px;
   }
 }
 @media (max-width: 600px) {
@@ -1029,20 +855,6 @@
   .public-section-heading > p {
     font-size: 13px;
   }
-  .public-services {
-    grid-template-columns: 1fr;
-    gap: 15px;
-    margin-top: 26px;
-  }
-  .public-services article {
-    padding: 25px;
-  }
-  .public-services h3 {
-    font-size: 18px;
-  }
-  .service-icon {
-    margin-bottom: 18px;
-  }
   .public-process {
     padding-block: 48px;
   }
@@ -1058,14 +870,6 @@
   .public-faq {
     grid-template-columns: 1fr;
     gap: 12px;
-  }
-  .public-start {
-    padding: 27px;
-    margin-bottom: 45px;
-    gap: 23px;
-  }
-  .public-start h2 {
-    font-size: 25px;
   }
   .public-footer > div {
     flex-wrap: wrap;

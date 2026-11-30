@@ -165,9 +165,8 @@ export function PublicSite({
         <div className="public-container public-header-inner">
           <Brand />
           <nav aria-label="Điều hướng dịch vụ">
-            <a href="/#dich-vu">Tính năng</a>
-            <a href="/#quy-trinh">Cách hoạt động</a>
-            <a href="/#giai-dap">Giải đáp</a>
+            <a href="/#quy-trinh">Hướng dẫn sử dụng</a>
+            <a href="/#giai-dap">Câu hỏi thường gặp</a>
           </nav>
           <div className="public-account-actions">
             {sessionName ? (
@@ -200,16 +199,15 @@ export function PublicSite({
           <section className="public-hero public-container">
             <div className="public-hero-copy">
               <span className="public-kicker">
-                <Icon name="shield" width="15" height="15" /> BẢO MẬT WEBSITE, DỄ QUẢN LÝ HƠN
+                <Icon name="calendar" width="15" height="15" /> QUÉT VÀ KIỂM TRA WEBSITE ĐỊNH KỲ
               </span>
               <h1>
-                An toàn hơn.
+                Quét định kỳ.
                 <br />
-                <span>Từ mỗi lần kiểm tra.</span>
+                <span>Theo sát kết quả.</span>
               </h1>
               <p>
-                Chủ động tìm lỗ hổng, sắp xếp việc cần làm và theo dõi khắc phục. Mọi bước bảo vệ
-                website, cùng một nơi quản lý.
+                Lên lịch kiểm tra website, xem phát hiện và theo dõi khắc phục sau mỗi lần quét.
               </p>
               <div className="public-hero-actions">
                 <a className="primary" href={sessionName ? '/app' : '/dang-ky'}>
@@ -217,7 +215,7 @@ export function PublicSite({
                   <Icon name="arrow" width="18" height="18" />
                 </a>
                 <a className="public-text-link" href="#quy-trinh">
-                  Khám phá quy trình <span aria-hidden="true">↗</span>
+                  Xem hướng dẫn <span aria-hidden="true">↗</span>
                 </a>
               </div>
               <p className="public-hero-footnote">
@@ -235,7 +233,7 @@ export function PublicSite({
                   <i />
                   <i />
                 </span>
-                <span>Không gian bảo mật</span>
+                <span>Kiểm tra website định kỳ</span>
                 <Icon name="shield" width="15" height="15" />
               </div>
               <div className="public-flow-domain">
@@ -255,9 +253,9 @@ export function PublicSite({
                   <Icon name="shield" width="44" height="44" />
                 </div>
                 <div>
-                  <span>CHỦ ĐỘNG KIỂM TRA</span>
-                  <strong>Mỗi bước đều rõ ràng.</strong>
-                  <p>Từ phạm vi được duyệt đến kết quả xác minh.</p>
+                  <span>QUÉT THEO KẾ HOẠCH</span>
+                  <strong>Theo lịch, theo phạm vi.</strong>
+                  <p>Xem kết quả và theo dõi khắc phục sau mỗi lần quét.</p>
                 </div>
               </div>
               <div className="public-flow-timeline">
@@ -285,91 +283,29 @@ export function PublicSite({
               </div>
             </div>
           </section>
-          <div className="public-principles">
-            <div className="public-container">
-              <span>
-                <Icon name="shield" /> Phạm vi được phê duyệt
-              </span>
-              <span>
-                <Icon name="calendar" /> Lịch quét có kiểm soát
-              </span>
-              <span>
-                <Icon name="users" /> Phân quyền rõ ràng
-              </span>
-              <span>
-                <Icon name="clock" /> Lịch sử minh bạch
-              </span>
-            </div>
-          </div>
-          <section className="public-section public-container" id="dich-vu">
-            <div className="public-section-heading">
-              <span className="public-kicker">MỌI THỨ BẠN CẦN</span>
-              <h2>Ít thao tác hơn. Nắm rõ hơn.</h2>
-              <p>
-                Một quy trình xuyên suốt giúp chủ website và đội ngũ phụ trách cùng theo dõi công
-                việc.
-              </p>
-            </div>
-            <div className="public-services">
-              {[
-                [
-                  '01 / KIỂM TRA',
-                  'Quét website theo lịch',
-                  'Lập kế hoạch kiểm tra định kỳ với OWASP ZAP. Đề xuất thời điểm phù hợp với hiệu lực phạm vi, khung giờ và thời lượng quét.',
-                  'Lịch ngày · Tuần · Tháng',
-                ],
-                [
-                  '02 / ĐÁNH GIÁ',
-                  'Hiểu và ưu tiên rủi ro',
-                  'Tập hợp phát hiện từ báo cáo quét. Đội ngũ ATTT đánh giá mức độ, phân loại và xác định những vấn đề cần xử lý.',
-                  'Phát hiện · Đánh giá · Báo cáo',
-                ],
-                [
-                  '03 / THEO DÕI',
-                  'Khắc phục có xác minh',
-                  'Giao nhiệm vụ, cập nhật tiến độ và bằng chứng. Kiểm tra lại sau khắc phục trước khi kết luận đóng hoặc mở lại phát hiện.',
-                  'Phân công · Bằng chứng · Xác minh',
-                ],
-              ].map(([tag, title, description, foot], index) => (
-                <article key={tag}>
-                  <div className={`service-icon service-icon-${index}`}>
-                    <Icon
-                      name={index === 0 ? 'radar' : index === 1 ? 'chart' : 'check'}
-                      width="25"
-                      height="25"
-                    />
-                  </div>
-                  <span>{tag}</span>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                  <small>{foot}</small>
-                </article>
-              ))}
-            </div>
-          </section>
           <section className="public-process" id="quy-trinh">
             <div className="public-container">
               <div className="public-section-heading">
-                <span className="public-kicker">CÁCH BẮT ĐẦU</span>
-                <h2>Bắt đầu đơn giản, phối hợp dễ dàng.</h2>
+                <span className="public-kicker">HƯỚNG DẪN SỬ DỤNG</span>
+                <h2>Bắt đầu với website của bạn</h2>
               </div>
               <ol>
                 {[
                   [
-                    'Tạo tài khoản chủ tài sản',
-                    'Đăng ký và khai báo thông tin website bạn muốn kiểm tra.',
+                    'Đăng ký & khai báo website',
+                    'Tạo tài khoản chủ tài sản, đăng nhập và khai báo website bạn quản lý.',
                   ],
                   [
                     'Xác nhận & phê duyệt phạm vi',
-                    'Chủ tài sản xác nhận; ATTT phụ trách phê duyệt phạm vi, khung giờ và hiệu lực.',
+                    'Xác nhận website, phạm vi và khung giờ được phép quét; gửi bộ phận ATTT phê duyệt.',
                   ],
                   [
-                    'Thực hiện quét theo kế hoạch',
-                    'Đội ngũ phụ trách cấu hình, duyệt hồ sơ và vận hành quét trong thời gian cho phép.',
+                    'Lập lịch & thực hiện quét',
+                    'Đội ngũ phụ trách cấu hình và lên lịch theo ngày, tuần hoặc tháng sau khi được phê duyệt.',
                   ],
                   [
-                    'Theo dõi kết quả & khắc phục',
-                    'Xem phát hiện, tiến độ xử lý và kết quả xác minh theo quyền trên tài sản.',
+                    'Xem kết quả & theo dõi khắc phục',
+                    'Xem phát hiện, cập nhật xử lý và kiểm tra lại trong phạm vi quyền được cấp.',
                   ],
                 ].map(([title, description], index) => (
                   <li key={title}>
@@ -383,27 +319,26 @@ export function PublicSite({
           </section>
           <section className="public-section public-container public-faq" id="giai-dap">
             <div className="public-section-heading">
-              <span className="public-kicker">GIẢI ĐÁP</span>
-              <h2>Bạn cần biết thêm?</h2>
-              <p>Một vài giải đáp để bạn yên tâm bắt đầu.</p>
+              <span className="public-kicker">HỖ TRỢ</span>
+              <h2>Câu hỏi thường gặp</h2>
             </div>
             <div>
               {[
                 [
                   'Ai có thể tự đăng ký tài khoản?',
-                  'Chủ sở hữu tài sản có thể tự đăng ký để khai báo và theo dõi website của mình. ATTT, người vận hành quét, người khắc phục và kiểm toán viên được quản trị viên tạo tài khoản hoặc cấp quyền theo nhiệm vụ.',
+                  'Chủ website có thể tự đăng ký. Các vai trò ATTT, vận hành, khắc phục và kiểm toán do quản trị viên cấp tài khoản hoặc quyền phù hợp.',
                 ],
                 [
                   'Đăng nhập dành cho những ai?',
-                  'Tất cả người dùng sử dụng chung một trang đăng nhập. Sau khi đăng nhập, hệ thống hiển thị chức năng và dữ liệu theo quyền đã được cấp.',
+                  'Mọi người dùng sử dụng chung trang đăng nhập. Chức năng và dữ liệu hiển thị theo quyền được cấp.',
                 ],
                 [
                   'Website trên Internet có quét được không?',
-                  'Hệ thống hỗ trợ website HTTP/HTTPS trên Internet và mạng nội bộ khi máy quét truy cập được. Cần xác nhận quyền kiểm thử, phê duyệt phạm vi và cấu hình kết nối hoặc đăng nhập nếu website yêu cầu.',
+                  'Có. Website HTTP/HTTPS cần truy cập được từ máy quét và thuộc phạm vi được phép kiểm thử. Website yêu cầu đăng nhập cần cấu hình kết nối phù hợp.',
                 ],
                 [
                   'Đăng ký xong thì website có được quét ngay không?',
-                  'Bạn bắt đầu bằng việc khai báo tài sản và xác nhận phạm vi. Việc quét chỉ được thực hiện sau các bước phê duyệt, cấu hình và lập lịch. Kết quả phản ánh phần website đã được kiểm tra, không bảo đảm phát hiện mọi lỗ hổng.',
+                  'Chưa. Phạm vi, cấu hình và kế hoạch quét cần được phê duyệt trước. Kết quả phản ánh phần website đã kiểm tra, không bảo đảm phát hiện mọi lỗ hổng.',
                 ],
               ].map(([question, answer]) => (
                 <details key={question}>
@@ -412,17 +347,6 @@ export function PublicSite({
                 </details>
               ))}
             </div>
-          </section>
-          <section className="public-container public-start">
-            <div>
-              <span className="public-kicker">BẮT ĐẦU TỪ WEBSITE CỦA BẠN</span>
-              <h2>Sẵn sàng bảo vệ website của bạn?</h2>
-              <p>Bắt đầu bằng việc khai báo website. Cùng đội ngũ theo dõi từng bước tiếp theo.</p>
-            </div>
-            <a className="primary" href={sessionName ? '/app' : '/dang-ky'}>
-              {sessionName ? 'Vào không gian làm việc' : 'Tạo tài khoản'}{' '}
-              <Icon name="arrow" width="18" height="18" />
-            </a>
           </section>
         </main>
       ) : (
@@ -445,17 +369,8 @@ export function PublicSite({
               <li>Lịch kiểm tra và hồ sơ được phê duyệt</li>
               <li>Kết quả gắn với công việc khắc phục</li>
             </ul>
-            <div className="auth-assurance">
-              <span className="auth-assurance-icon">
-                <Icon name="shield" width="30" height="30" />
-              </span>
-              <div>
-                <strong>Phối hợp trong một không gian</strong>
-                <p>Rõ phạm vi, rõ người phụ trách, theo sát kết quả.</p>
-              </div>
-            </div>
-            <a className="public-text-link" href="/">
-              ← Tìm hiểu dịch vụ
+            <a className="public-text-link" href="/#quy-trinh">
+              ← Hướng dẫn sử dụng
             </a>
           </aside>
           <section className="public-auth-card">
@@ -463,7 +378,6 @@ export function PublicSite({
               <Registration />
             ) : (
               <>
-                <span className="public-kicker">CHÀO MỪNG TRỞ LẠI</span>
                 <h1>Chào mừng trở lại</h1>
                 <p className="public-auth-description">
                   Đăng nhập để tiếp tục quản lý website và công việc của bạn.
@@ -530,7 +444,7 @@ export function PublicSite({
         <div className="public-container">
           <Brand />
           <p>Quản lý quét lỗ hổng website định kỳ.</p>
-          <a href="/#giai-dap">Thông tin dịch vụ ↗</a>
+          <a href="/#quy-trinh">Hướng dẫn sử dụng ↗</a>
         </div>
       </footer>
     </div>

@@ -12,7 +12,8 @@ describe('Public service entry', () => {
   });
   it('explains the service without presenting illustrated results as real scans', () => {
     const html = renderToStaticMarkup(createElement(PublicSite, { page: 'landing' }));
-    expect(html).toContain('Quét website theo lịch');
+    expect(html).toContain('QUÉT VÀ KIỂM TRA WEBSITE ĐỊNH KỲ');
+    expect(html).toContain('HƯỚNG DẪN SỬ DỤNG');
     expect(html).toContain('Không phải kết quả quét thực tế');
     expect(html).toContain('href="/dang-ky"');
     expect(html).toContain('href="/dang-nhap"');
