@@ -150,7 +150,41 @@ Dùng đúng `.env.cloud` với kết nối database external, bucket, prefix v�
 ./scripts/cloud.ps1 -Action Worker
 ```
 
-Giữ cửa sổ worker chạy. Script dừng theo Ctrl+C, không tự cài Windows Service hay tác vụ khởi động.
+Lệnh trên chạy foreground và dừng theo Ctrl+C. Để cài worker tự chạy ẩn sau khi đăng nhập Windows:
+
+```powershell
+./scripts/windows-worker.ps1 -Action Install
+./scripts/windows-worker.ps1 -Action Status
+```
+
+Script tạo shortcut `HTQLHDK Cloud Worker` trong thư mục Startup của người dùng hiện tại.
+Worker chạy bằng tài khoản đó, khởi động Docker Desktop nếu cần và chờ Docker Linux sẵn sàng.
+Không cần lưu mật khẩu Windows. Worker đã publish là bản self-contained; chỉ cần SDK khi cài/cập nhật.
+SDK có thể nằm ở `.codex_tmp/dotnet` hoặc được cài trên máy.
+Supervisor ngăn chạy trùng và khởi động lại worker sau 10 giây nếu tiến trình worker thoát.
+Các bản publish, thông tin phiên bản và log nằm trong `local-data/cloud/worker` và được Git bỏ qua;
+credential runtime tiếp tục lấy từ `.env.cloud`.
+
+```powershell
+./scripts/windows-worker.ps1 -Action Stop
+./scripts/windows-worker.ps1 -Action Start
+./scripts/windows-worker.ps1 -Action Uninstall # dừng và bỏ tự khởi động
+```
+
+Chọn lúc không có ZAP scan đang chạy để dừng/cập nhật. Script từ chối nếu thấy container quét hoạt động.
+Để cập nhật từ GitHub, chạy tại repository local đang ở nhánh `main`:
+
+```powershell
+./scripts/windows-worker.ps1 -Action Update
+./scripts/windows-worker.ps1 -Action Status
+```
+
+`Update` yêu cầu working tree sạch, chạy `git pull --ff-only origin main`, rồi publish một bản mới
+trước khi dừng bản đang dùng. Sau đó script đổi phiên bản và khởi động lại worker, kiểm tra log Ready;
+nếu khởi động thất bại, script thử quay về bản trước. Các bản publish cũ được giữ lại.
+Lệnh này không tự chạy migration database; nếu phiên bản mới đổi schema, áp dụng migration cloud
+theo mục Render/PostgreSQL trước khi cho worker mới xử lý công việc.
+
 Máy tắt/ngủ, Docker dừng hoặc mất mạng thì quét bị gián đoạn. Lịch chỉ được xử lý khi worker chạy;
 sau khi bật lại, kiểm tra các lần quét quá hạn trước khi tiếp tục.
 Worker hiện thực hiện từng lần quét; container ZAP mặc định giới hạn 2 CPU, 2 GiB RAM.
@@ -165,8 +199,8 @@ Chỉ quét website có quyền kiểm thử và phạm vi đã được duyệt
 Kiểm tra forwarded headers/IP thật trước khi tăng số người dùng: rate limiter hiện dựa trên IP
 kết nối tới API, có thể gộp người dùng đi qua proxy; không tin header IP tùy ý từ client.
 
-Vercel/Render có thể tự deploy nhánh Git đã liên kết. Windows worker không tự cập nhật:
-dừng worker, `git pull --ff-only`, chạy migration mới bằng tài khoản migrator nếu có, rồi khởi động lại.
+Vercel/Render tự deploy nhánh Git đã liên kết. Windows worker cập nhật theo yêu cầu bằng
+`./scripts/windows-worker.ps1 -Action Update`; không tự pull mã nguồn mỗi lần bật máy.
 Giữ API/worker cùng phiên bản; không tự deploy thay đổi schema khi chưa có kế hoạch tương thích.
 
 Kiểm thử tích hợp cloud bằng container tạm, không dùng tài khoản cloud thật:
