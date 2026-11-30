@@ -456,7 +456,7 @@ export function PublicSite({
       <footer className="public-footer">
         <div className="public-container">
           <Brand />
-          <p>Quản lý quét lỗ hổng website định kỳ.</p>
+          <p>Hệ thống quét lỗ hổng website định kỳ</p>
           <a href="/huong-dan">Hướng dẫn sử dụng ↗</a>
         </div>
       </footer>
