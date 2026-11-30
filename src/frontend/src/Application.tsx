@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   ApiError,
@@ -26,6 +26,8 @@ import {
 } from './ResourceIdentity';
 import { arrangeRows, contextualTabs, scopeOptions } from './resourceContext';
 import type { ListOrder } from './resourceContext';
+import { Icon } from './Icon';
+import type { IconName } from './Icon';
 
 type Tab =
   | 'home'
@@ -46,85 +48,91 @@ type Column = [
   string,
   ('badge' | 'date' | 'progress' | 'asset' | 'scope' | 'source' | 'identity' | 'user')?,
 ];
-const tabs: { id: Tab; label: string; icon: string; description: string }[] = [
+const tabs: { id: Tab; label: string; icon: IconName; description: string }[] = [
   {
     id: 'home',
     label: 'Công việc của tôi',
-    icon: '◈',
+    icon: 'home',
     description: 'Những việc cần chú ý trong phạm vi bạn phụ trách.',
   },
   {
     id: 'assignments',
     label: 'Phân công tài sản',
-    icon: '▣',
+    icon: 'assign',
     description: 'ADMIN phân công nhân sự phụ trách sau khi chủ tài sản khai báo.',
   },
   {
     id: 'assets',
     label: 'Tài sản & phạm vi',
-    icon: '▣',
+    icon: 'globe',
     description: 'Quản lý website và phạm vi quét được phê duyệt.',
   },
   {
     id: 'profiles',
     label: 'Cấu hình quét',
-    icon: '⌘',
+    icon: 'settings',
     description: 'Thiết lập cách OWASP ZAP quét website, quản lý phiên bản và phê duyệt.',
   },
   {
     id: 'plans',
     label: 'Kế hoạch quét',
-    icon: '▦',
+    icon: 'calendar',
     description: 'Lịch quét định kỳ và yêu cầu xác minh sau khắc phục.',
   },
   {
     id: 'runs',
     label: 'Lần quét & báo cáo',
-    icon: '◎',
+    icon: 'radar',
     description: 'Theo dõi thực thi và tiếp nhận báo cáo OWASP ZAP.',
   },
   {
     id: 'workflow-reports',
     label: 'Hồ sơ & phê duyệt',
-    icon: '▤',
+    icon: 'file',
     description: 'Báo cáo phân tích, phương án và bằng chứng khắc phục chờ xét duyệt.',
   },
   {
     id: 'findings',
     label: 'Phát hiện',
-    icon: '◇',
+    icon: 'finding',
     description: 'Đánh giá mức độ, phân loại và theo dõi phát hiện.',
   },
   {
     id: 'tickets',
     label: 'Khắc phục & xác minh',
-    icon: '✓',
+    icon: 'check',
     description: 'Phân công, bằng chứng và xác minh khắc phục.',
   },
   {
     id: 'reports',
     label: 'Báo cáo tổng hợp',
-    icon: '▤',
+    icon: 'chart',
     description: 'Số liệu tổng hợp từ dữ liệu bạn có quyền xem.',
   },
   {
     id: 'audit-logs',
     label: 'Nhật ký',
-    icon: '◷',
+    icon: 'clock',
     description: 'Lịch sử thao tác và quyết định trong phạm vi được cấp.',
   },
   {
     id: 'users',
     label: 'Người dùng',
-    icon: '♙',
+    icon: 'users',
     description: 'Quản lý tài khoản người dùng và tài khoản dịch vụ.',
   },
   {
     id: 'access-grants',
     label: 'Phân quyền',
-    icon: '⊞',
+    icon: 'key',
     description: 'Cấp và thu hồi vai trò theo từng tài sản.',
   },
+];
+const navigationGroups: { label: string; items: Tab[] }[] = [
+  { label: 'Không gian làm việc', items: ['home'] },
+  { label: 'Quản lý kiểm tra', items: ['assets', 'profiles', 'plans', 'runs'] },
+  { label: 'Theo dõi & xử lý', items: ['findings', 'tickets', 'workflow-reports', 'reports'] },
+  { label: 'Quản trị', items: ['assignments', 'users', 'access-grants', 'audit-logs'] },
 ];
 const columns: Partial<Record<Tab, Column[]>> = {
   assignments: [
@@ -236,6 +244,56 @@ export function Application() {
   const [scopeFilter, setScopeFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [listOrder, setListOrder] = useState<ListOrder>('newest');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [compactNavigation, setCompactNavigation] = useState(
+    () => window.matchMedia('(max-width: 860px)').matches,
+  );
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const sidebar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 860px)');
+    const update = (event: MediaQueryListEvent) => {
+      setCompactNavigation(event.matches);
+      if (!event.matches) setMenuOpen(false);
+    };
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    sidebar.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+      if (event.key === 'Tab') {
+        const buttons =
+          sidebar.current?.querySelectorAll<HTMLButtonElement>('button:not([disabled])');
+        if (!buttons?.length) return;
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        }
+        if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    const onResize = () => {
+      if (window.innerWidth > 860) setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+      menuButton.current?.focus();
+    };
+  }, [menuOpen]);
   const has = (role: string) => Boolean(context?.grants.some((g) => g.role === role));
   const eligible = has('SECURITY') || has('SCAN_OPERATOR');
   const reload = () => {
@@ -448,34 +506,70 @@ export function Application() {
       />
     );
   return (
-    <div className="app-layout">
-      <aside className="sidebar">
+    <div className={`app-layout${menuOpen ? ' menu-open' : ''}`}>
+      {menuOpen && (
+        <button
+          className="sidebar-overlay"
+          onClick={() => setMenuOpen(false)}
+          aria-label="Đóng điều hướng"
+          tabIndex={-1}
+        />
+      )}
+      <aside
+        className="sidebar"
+        id="workspace-navigation"
+        ref={sidebar}
+        inert={compactNavigation && !menuOpen}
+        role={compactNavigation ? 'dialog' : undefined}
+        aria-modal={compactNavigation && menuOpen ? true : undefined}
+        aria-label="Điều hướng không gian làm việc"
+      >
         <div className="brand">
-          <span className="brand-mark">H</span>
+          <span className="brand-mark">
+            <Icon name="shield" />
+          </span>
           <div>
-            HTQLHDK<small>SECURITY OPERATIONS</small>
+            HTQLHDK<small>QUẢN LÝ BẢO MẬT</small>
           </div>
+          <button
+            className="mobile-close"
+            onClick={() => setMenuOpen(false)}
+            aria-label="Đóng menu"
+          >
+            <Icon name="close" />
+          </button>
         </div>
-        <div className="workspace-label">KHÔNG GIAN LÀM VIỆC</div>
         <nav aria-label="Điều hướng chính">
-          {visible.map((item) => (
-            <button
-              key={item.id}
-              className={tab === item.id ? 'nav-item active' : 'nav-item'}
-              onClick={() => {
-                setTab(item.id);
-                setListPage(0);
-                setStatusFilter('');
-                setScopeFilter('');
-                setSearch('');
-                setSelected(null);
-                setNotice('');
-              }}
-            >
-              <span>{item.icon}</span>
-              {item.label}
-            </button>
-          ))}
+          {navigationGroups.map((group) => {
+            const items = group.items.flatMap((id) => visible.filter((item) => item.id === id));
+            return (
+              items.length > 0 && (
+                <div className="nav-group" key={group.label}>
+                  <p className="workspace-label">{group.label}</p>
+                  {items.map((item) => (
+                    <button
+                      key={item.id}
+                      className={tab === item.id ? 'nav-item active' : 'nav-item'}
+                      aria-current={tab === item.id ? 'page' : undefined}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setTab(item.id);
+                        setListPage(0);
+                        setStatusFilter('');
+                        setScopeFilter('');
+                        setSearch('');
+                        setSelected(null);
+                        setNotice('');
+                      }}
+                    >
+                      <Icon name={item.icon} width="19" height="19" />
+                      <span className="nav-label">{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )
+            );
+          })}
         </nav>
         <div className="sidebar-bottom">
           <span className="online-dot" /> Phiên làm việc được bảo vệ
@@ -484,6 +578,16 @@ export function Application() {
       </aside>
       <div className="main-shell">
         <header className="topbar">
+          <button
+            className="mobile-menu-toggle"
+            ref={menuButton}
+            aria-label="Mở điều hướng"
+            aria-expanded={menuOpen}
+            aria-controls="workspace-navigation"
+            onClick={() => setMenuOpen(true)}
+          >
+            <Icon name="menu" />
+          </button>
           <div className="breadcrumb">
             Không gian làm việc <span>/</span> <strong>{info.label}</strong>
           </div>
@@ -506,7 +610,7 @@ export function Application() {
               </small>
             </div>
             <button className="text-button" onClick={() => void logout()}>
-              Đăng xuất
+              <Icon name="logout" width="16" height="16" /> Đăng xuất
             </button>
           </div>
         </header>
@@ -525,7 +629,7 @@ export function Application() {
                   setRefresh((r) => r + 1);
                 }}
               >
-                ↻ Làm mới
+                <Icon name="refresh" width="16" height="16" /> Làm mới
               </button>
               {canCreate && (
                 <button className="primary" onClick={() => setForm(creation(tab, inputs!))}>
@@ -563,7 +667,9 @@ export function Application() {
                   <h2>Xin chào, {context.displayName}.</h2>
                   <p>Ưu tiên những phát hiện quan trọng và công việc đến hạn.</p>
                 </div>
-                <div className="welcome-symbol">◎</div>
+                <div className="welcome-symbol">
+                  <Icon name="shield" width="58" height="58" />
+                </div>
               </div>
               {!context.grants.length && !context.assets.items.length && (
                 <section className="owner-onboarding">
@@ -589,13 +695,28 @@ export function Application() {
                   ['Phát hiện cần chú ý', page(data.urgentFindings).length, 'findings'],
                   ['Phiếu quá hạn', page(data.overdueTickets).length, 'tickets'],
                   ['Lần quét gặp lỗi', page(data.failedRuns).length, 'runs'],
-                ].map(([label, count, target]) => (
+                ].map(([label, count, target], index) => (
                   <button
-                    className="stat-card"
+                    className={`stat-card stat-card-${index}`}
                     key={String(label)}
                     onClick={() => setTab(target as Tab)}
                   >
-                    <span>{label}</span>
+                    <span className="stat-title">
+                      {label}
+                      <span className="stat-icon">
+                        <Icon
+                          name={
+                            index === 0
+                              ? 'globe'
+                              : index === 1
+                                ? 'finding'
+                                : index === 2
+                                  ? 'clock'
+                                  : 'radar'
+                          }
+                        />
+                      </span>
+                    </span>
                     <strong>{count}</strong>
                     <small>Xem chi tiết ↗</small>
                   </button>

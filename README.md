@@ -131,6 +131,8 @@ File `src/frontend/vercel.json` tạo rewrite `/api/*` tới
 `https://htqlhdk-api.onrender.com/api/*`. Khi thay đổi địa chỉ backend,
 cập nhật `rewrites[0].destination` trong file này và push lên nhánh `main`.
 Cấu hình JSON được dùng cho cả triển khai từ GitHub và CLI.
+Các URL giao diện như `/dang-nhap`, `/dang-ky` và `/app` được rewrite về `index.html`
+để mở trực tiếp hoặc tải lại trang; rewrite `/api/*` tới Render được giữ ở đầu danh sách.
 Sau khi cấp quyền GitHub App cho repository và liên kết các project,
 push lên `main` sẽ tự triển khai frontend Vercel và API Render.
 Windows worker vẫn cần cập nhật và khởi động lại riêng khi mã worker thay đổi.
