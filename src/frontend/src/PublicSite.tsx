@@ -20,7 +20,7 @@ function Brand() {
         <Icon name="shield" />
       </span>
       <span>
-        HTQLHDK<small>QUẢN LÝ BẢO MẬT WEBSITE</small>
+        HTQLHDK<small>QUÉT VÀ KIỂM TRA WEBSITE ĐỊNH KỲ</small>
       </span>
     </a>
   );
