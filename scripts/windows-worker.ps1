@@ -23,7 +23,7 @@ New-Item -ItemType Directory -Path $releasesRoot,$logRoot -Force | Out-Null
 function Save-Json($Value, [string]$Path) {
     $temporary = $Path + '.' + $PID + '.tmp'
     $Value | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $temporary -Encoding UTF8
-    if (Test-Path -LiteralPath $Path) { [IO.File]::Replace($temporary, $Path, $null) }
+    if (Test-Path -LiteralPath $Path) { [IO.File]::Replace($temporary, $Path, ($Path + '.backup')) }
     else { [IO.File]::Move($temporary, $Path) }
 }
 function Write-WorkerLog([string]$Message) {
@@ -39,7 +39,8 @@ function Get-CurrentRelease {
 }
 function Get-ManagedWorkers {
     @(Get-CimInstance Win32_Process -Filter "Name='Htqlhdk.Worker.exe'" | Where-Object {
-        $_.ExecutablePath -and $_.ExecutablePath.StartsWith($releasesRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)
+        $_.ExecutablePath -and ($_.ExecutablePath.StartsWith($releasesRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase) -or
+            $_.ExecutablePath -eq (Join-Path $projectRoot '.codex_tmp/cloud-worker/Htqlhdk.Worker.exe'))
     })
 }
 function Get-Supervisor {
@@ -95,7 +96,7 @@ function Stop-CloudWorker {
         Start-Sleep -Seconds 1
     }
     if (Get-Supervisor) { throw 'Supervisor has not stopped; inspect logs before updating.' }
-    # Recover only orphan processes from this repository-specific release directory.
+    # Recover only this repository's releases or its earlier private launcher.
     foreach ($process in @(Get-ManagedWorkers)) {
         if (Test-ActiveScan) { throw 'A scan started; update cancelled.' }
         Stop-Process -Id $process.ProcessId -ErrorAction SilentlyContinue
