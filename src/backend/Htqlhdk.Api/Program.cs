@@ -11,9 +11,23 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Npgsql;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+// Render terminates TLS before forwarding requests to the private service port.
+// Accept only its protocol header; do not trust forwarded host or client IP.
+bool renderIngress = string.Equals(Environment.GetEnvironmentVariable("RENDER"), "true", StringComparison.OrdinalIgnoreCase);
+if (renderIngress)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+        options.ForwardLimit = 1;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+}
 CoreConfiguration.LoadLocalEnvironment(builder.Environment.IsDevelopment());
 builder.Configuration.AddEnvironmentVariables();
 if (await DeploymentCommands.TryRunAsync(args)) { return; }
@@ -65,6 +79,7 @@ if (args.Contains("--seed-local", StringComparer.Ordinal))
     await LocalSeed.RunAsync(app.Services.GetRequiredService<CoreDatabase>(), app.Services.GetRequiredService<CoreService>(), CancellationToken.None);
     return;
 }
+if (renderIngress) { app.UseForwardedHeaders(); }
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.Use(async (context, next) =>
 {

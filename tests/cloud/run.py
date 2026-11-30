@@ -1,6 +1,7 @@
 """Isolated PostgreSQL + Adobe S3Mock test. Requires Python, .NET and Docker."""
 import base64
 import http.cookiejar
+import urllib.error
 import json
 import os
 from pathlib import Path
@@ -124,6 +125,29 @@ try:
     with client.open(url + '/api/v1/context') as response:
         assert json.load(response)['isAdmin'] is True
     print('PASS: HTTP login, CSRF and session cookie after API restart using shared object storage.')
+    api.terminate()
+    api.wait(timeout=10)
+    environment['ASPNETCORE_ENVIRONMENT'] = 'Production'
+    environment['DOTNET_ENVIRONMENT'] = 'Production'
+    environment['RENDER'] = 'true'
+    # This phase tests HTTPS ingress only. The preceding phase covers S3;
+    # production correctly rejects the loopback S3Mock HTTP endpoint.
+    proxy_key = root / '.codex_tmp' / 'proxy-test.key'
+    proxy_key.write_bytes(secrets.token_bytes(32))
+    environment['HTQLHDK_STORAGE_PROVIDER'] = 'Local'
+    environment['HTQLHDK_ENCRYPTION_KEY_FILE'] = str(proxy_key)
+    environment['HTQLHDK_ARTIFACT_ROOT'] = str(root / '.codex_tmp' / 'proxy-artifacts')
+    api = start_api()
+    try:
+        urllib.request.urlopen(url + '/api/v1/auth/csrf')
+        raise AssertionError('Production antiforgery accepted plain HTTP.')
+    except urllib.error.HTTPError as error:
+        assert error.code == 422
+    request = urllib.request.Request(url + '/api/v1/auth/csrf', headers={'X-Forwarded-Proto': 'https'})
+    with urllib.request.urlopen(request) as response:
+        assert json.load(response)['token']
+        assert 'secure' in response.headers['Set-Cookie'].lower()
+    print('PASS: Render HTTPS forwarding enables production CSRF with secure cookies; plain HTTP remains rejected.')
 finally:
     if api is not None and api.poll() is None:
         api.terminate()
