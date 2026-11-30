@@ -127,10 +127,13 @@ API dùng cổng `10000`, bind `0.0.0.0`. TLS được Render kết thúc bên n
 
 Import cùng repository vào Vercel, chọn Root Directory `src/frontend`, framework Vite,
 Node.js 24, build `npm run build`, output `dist`, install `npm ci`.
-Đặt biến môi trường **HTQLHDK_API_ORIGIN** cho môi trường muốn deploy, ví dụ
-`https://ten-api-thuc-te.onrender.com` (không thêm `/api`).
-File `src/frontend/vercel.mjs` đọc biến này để tạo rewrite `/api/*` tới `/api/*` trên Render.
-Thiếu origin HTTPS hợp lệ thì cấu hình sẽ báo lỗi; không fallback về máy local.
+File `src/frontend/vercel.json` tạo rewrite `/api/*` tới
+`https://htqlhdk-api.onrender.com/api/*`. Khi thay đổi địa chỉ backend,
+cập nhật `rewrites[0].destination` trong file này và push lên nhánh `main`.
+Cấu hình JSON được dùng cho cả triển khai từ GitHub và CLI.
+Sau khi cấp quyền GitHub App cho repository và liên kết các project,
+push lên `main` sẽ tự triển khai frontend Vercel và API Render.
+Windows worker vẫn cần cập nhật và khởi động lại riêng khi mã worker thay đổi.
 
 Frontend tiếp tục dùng cookie cùng origin và CSRF, không cần CORS wildcard.
 Không tạo Vercel Function để trung chuyển API. Kiểm tra upload thực tế qua external rewrite;
