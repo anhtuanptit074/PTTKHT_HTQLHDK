@@ -10,7 +10,7 @@ public sealed partial class CoreService(Protection protection)
     private static readonly System.Text.Json.JsonSerializerOptions WebJson = new(System.Text.Json.JsonSerializerDefaults.Web);
     private static readonly string[] ExportKeys = ["code", "assetCode", "assetName", "assetUrl", "sourceReferences", "titleMasked", "affectedUrlMasked", "finalSeverity", "status"];
     public static long ParseId(string value) => Id(value);
-    internal const string AssetColumns = "a.id,a.code,a.name,a.base_url,a.environment,a.owner_id,a.security_officer_id,a.operator_id,a.remediator_id,a.criticality,a.data_classification,a.internet_exposed,a.status,a.created_at,a.updated_at,a.xmin::text::bigint AS version";
+    internal const string AssetColumns = "a.id,a.code,a.name,a.base_url,a.environment,a.owner_id,a.security_officer_id,a.operator_id,a.remediator_id,a.criticality,a.data_classification,a.internet_exposed,a.status,a.ownership->>'status' AS ownership_status,a.ownership->>'validUntil' AS ownership_valid_until,a.created_at,a.updated_at,a.xmin::text::bigint AS version";
     internal const string FindingColumns = "f.id,f.code,f.asset_id,f.title_masked,f.affected_url_masked,f.parameter_masked,f.http_method,f.final_severity,f.severity_reason,f.assessed_by,f.assessed_at,f.status,f.decision_reason,f.decision_at,f.row_version AS version";
     internal const string TicketColumns = "t.id,t.code,t.finding_id,t.assignee_id,t.assigned_by,t.due_at,t.progress_percent,t.root_cause_masked,t.remediation_action_masked,t.evidence_summary_masked,t.remediated_at,t.workflow_required,t.updated_by,t.updated_at,t.xmin::text::bigint AS version";
     internal const string PlanColumns = "p.id,p.code,p.version_no,p.name,p.plan_kind,p.scope_id,p.zap_profile_id,p.operator_id,p.status,p.recurrence_rule,p.timezone,p.effective_from,p.effective_until,p.remediation_ticket_id,p.requested_for,p.approved_by,p.created_by,p.review_reason,p.workflow_required,p.created_at,p.xmin::text::bigint AS version";
@@ -41,6 +41,8 @@ public sealed partial class CoreService(Protection protection)
             ("GET", ["assets"]) => Page(await db.QueryAsync($"SELECT {AssetColumns} FROM asset a WHERE {AllowedAsset} AND a.id>@after ORDER BY a.id LIMIT @limit", ct, ("actor", actor.Id), ("after", after), ("limit", pageSize))),
             ("POST", ["assets"]) => await CreateAssetAsync(db, actor, input, ct),
             ("GET", ["assets", var id]) => await AssetDetailAsync(db, actor, Id(id), ct),
+            ("GET", ["assets", var id, "ownership"]) => await OwnershipActionAsync(db, actor, Id(id), "view", input, null, ct),
+            ("POST", ["assets", var id, "ownership", var action]) => await OwnershipActionAsync(db, actor, Id(id), action, input, etag, ct),
             ("PATCH", ["assets", var id]) => await UpdateAssetAsync(db, actor, Id(id), input, etag, ct),
             ("POST", ["assets", var id, "assignment"]) => await AssignAssetAsync(db, actor, Id(id), input, etag, ct),
             ("POST", ["assets", var id, "transitions"]) => await TransitionAssetAsync(db, actor, Id(id), input, etag, ct),
@@ -328,6 +330,7 @@ public sealed partial class CoreService(Protection protection)
             else { Fields.Require(Uri.CheckHostName(rule.TargetValue) != UriHostNameType.Unknown && rule.MatchMode == "Exact", "Domain phạm vi không hợp lệ."); }
         }
         Fields.Require(ScopeRules.Contains(rules, asset.Text("baseUrl")), "URL tài sản phải nằm trong phạm vi cho phép.");
+        WebsiteOwnership.RequireSameOrigin(rules, asset.Text("baseUrl"));
         JsonArray windows = input.Array("windows");
         Fields.Require(windows.Count is > 0 and <= 100, "Cần khung giờ quét.");
         foreach (JsonNode? node in windows) { _ = TimeZoneInfo.FindSystemTimeZoneById(node!.AsObject().Text("timezone")); }

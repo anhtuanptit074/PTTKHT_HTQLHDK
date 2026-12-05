@@ -45,9 +45,10 @@ const steps: {
       'Điền Mã tài sản, Tên website và URL gốc có giao thức HTTP/HTTPS, ví dụ https://website.example. Chọn môi trường Test, Staging hoặc Production phù hợp.',
       'Kiểm tra Chủ tài sản, Mức quan trọng nghiệp vụ và Phân loại dữ liệu. Đánh dấu Công khai trên Internet nếu phù hợp với website của bạn.',
       'Chọn Lưu thay đổi. Mở chi tiết tài sản vừa tạo để tiếp tục khai báo phạm vi quét.',
+      'Trong Xác minh quyền kiểm soát website, chọn File hoặc DNS TXT và tạo mã. Đặt file đúng URL được hướng dẫn hoặc thêm bản ghi TXT với đúng giá trị, rồi chọn Kiểm tra xác minh. Chờ trạng thái Đã xác minh trước khi gửi duyệt kế hoạch quét.',
     ],
     result: 'Website xuất hiện trong danh sách tài sản mà bạn được phép xem.',
-    note: 'Sau khi khai báo, quản trị viên phân công nhân sự phụ trách. Chỉ khai báo website bạn sở hữu hoặc được phép kiểm thử.',
+    note: 'Mã xác minh có hạn 30 phút, kết quả có hiệu lực 30 ngày. Đổi URL hoặc chủ tài sản phải xác minh lại. Quản trị viên phân công nhân sự phụ trách; xác minh quyền kiểm soát không thay thế sự cho phép kiểm thử.',
   },
   {
     id: 'pham-vi',

@@ -11,7 +11,7 @@ const db = new PGlite();
 const results = [];
 const check = async (name, operation) => { await operation(); results.push({ name, passed: true }); };
 const rejects = (sql) => assert.rejects(() => db.exec(sql));
-for (const version of ['V001', 'V002', 'V003']) {
+for (const version of ['V001', 'V002', 'V003', 'V004']) {
   const manifest = JSON.parse((await readFile(join(root, `ops/core-migrations/${version}__manifest.json`), 'utf8')).replace(/^\uFEFF/, ''));
   const source = (await readFile(join(root, manifest.file), 'utf8')).replace(/\r\n?/g, '\n');
   await check(version + ' immutable checksum', () => assert.equal(createHash('sha256').update(source).digest('hex'), manifest.sha256));
@@ -20,6 +20,7 @@ for (const version of ['V001', 'V002', 'V003']) {
 await db.exec(`SET search_path=htqlhdk,public;
  INSERT INTO app_user(id,username,display_name,account_kind) VALUES(1,'owner','Owner','Human'),(2,'security','Security','Human'),(3,'operator','Operator','Human'),(4,'svc','ZAP','Service');
  INSERT INTO asset(id,code,name,base_url,environment,owner_id,security_officer_id,criticality,created_by) VALUES(1,'A','A','https://example.invalid/','Test',1,2,'High',1),(2,'B','B','https://other.invalid/','Test',1,2,'High',1);
+ UPDATE asset SET ownership=jsonb_build_object('status','Verified','method','File','ownerId',owner_id,'targetUrl',base_url,'verifiedAt',now(),'validUntil',now()+interval '30 days');
  INSERT INTO asset_scope_revision(id,asset_id,version_no,change_reason,created_by) VALUES(1,1,1,'Initial',1),(2,2,1,'Other asset',1);
  INSERT INTO asset_scope_rule(scope_id,effect,target_type,target_value,match_mode) VALUES(1,'Include','Domain','example.invalid','Exact');
  INSERT INTO asset_scan_window(scope_id,weekday_iso,start_time,end_time,ends_next_day,timezone) VALUES(1,1,'22:00','02:00',true,'Asia/Bangkok');
@@ -64,6 +65,17 @@ await db.exec("UPDATE workflow_report SET status='Changes Requested',reviewed_by
 await check('reviewed reports remain immutable', () => rejects("UPDATE workflow_report SET content='{}' WHERE id=1"));
 await check('reviewed reports cannot be deleted', () => rejects("DELETE FROM workflow_report WHERE id=1"));
 await check('report revision identifiers are unique', () => rejects("INSERT INTO workflow_report(asset_id,report_kind,run_id,revision_no,author_id,content) VALUES(1,'Analysis',1,1,3,'{}')"));
+const ownedFixture = (await db.query('SELECT ownership FROM asset WHERE id=1')).rows[0].ownership;
+await db.exec("UPDATE asset SET ownership='{\"status\":\"Unverified\"}'::jsonb WHERE id=1");
+await check('unverified asset cannot activate a plan', () => rejects("UPDATE scan_plan SET status='Active' WHERE id=1"));
+await check('unverified asset cannot queue a run even through direct SQL', () => rejects("INSERT INTO scan_run(plan_id,code,scheduled_for,scan_status) VALUES(1,'UNVERIFIED',now(),'Queued')"));
+await db.query('UPDATE asset SET ownership=$1::jsonb WHERE id=1', [JSON.stringify(ownedFixture)]);
+await check('verified asset can activate an approved plan', () => db.exec("UPDATE scan_plan SET status='Active' WHERE id=1"));
+await check('URL changes invalidate proof and pause plans', async () => {
+  await db.exec("UPDATE asset SET base_url='https://new.example.invalid/' WHERE id=1");
+  assert.equal((await db.query('SELECT ownership_current(1) AS valid')).rows[0].valid, false);
+  assert.equal((await db.query('SELECT status FROM scan_plan WHERE id=1')).rows[0].status, 'Paused');
+});
 await db.close();
 console.log(`PASS: ${results.length} core13 schema/checksum/guard checks on embedded PostgreSQL.`);
 await writeFile(join(root, 'ops/core-migrations/verification-results.json'), JSON.stringify({ passed: results.length, results }, null, 2) + '\n');

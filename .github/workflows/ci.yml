@@ -109,6 +109,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f ops/core-migrations/V001__core13.sql
           psql -v ON_ERROR_STOP=1 -f ops/core-migrations/V002__core_integrity.sql
           psql -v ON_ERROR_STOP=1 -f ops/core-migrations/V003__review_workflow.sql
+          psql -v ON_ERROR_STOP=1 -f ops/core-migrations/V004__website_ownership.sql
+          psql -v ON_ERROR_STOP=1 -f tests/fixtures/verified-assets.sql
           psql -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE htqlhdk_ci_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD 'ci_ephemeral_runtime_only';
           GRANT CONNECT ON DATABASE htqlhdk_core_test_local TO htqlhdk_ci_app;
@@ -143,3 +145,16 @@ jobs:
           trap 'kill "$api_pid"' EXIT
           curl --fail --retry 20 --retry-connrefused --retry-delay 1 "$HTQLHDK_TEST_URL/health/ready"
           node tests/core13/review-workflow.mjs
+      - name: Verify website ownership with the real API and verification worker
+        env:
+          HTQLHDK_ZAP_ENABLED: "false"
+          HTQLHDK_OWNERSHIP_PRIVATE_ORIGINS: http://127.0.0.1:5088
+          HTQLHDK_OWNERSHIP_TEST_PORT: "5088"
+        run: |
+          dotnet src/backend/Htqlhdk.Api/bin/Release/net10.0/Htqlhdk.Api.dll --urls "$HTQLHDK_TEST_URL" > .codex_tmp/core-ci/ownership-api.log 2>&1 &
+          api_pid=$!
+          dotnet src/backend/Htqlhdk.Worker/bin/Release/net10.0/Htqlhdk.Worker.dll > .codex_tmp/core-ci/ownership-worker.log 2>&1 &
+          worker_pid=$!
+          trap 'kill "$api_pid" "$worker_pid"' EXIT
+          curl --fail --retry 20 --retry-connrefused --retry-delay 1 "$HTQLHDK_TEST_URL/health/ready"
+          node tests/core13/website-ownership.mjs

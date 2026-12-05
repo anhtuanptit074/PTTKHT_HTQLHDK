@@ -12,6 +12,8 @@ $settings['HTQLHDK_SCHEMA_MODEL'] = 'core13'
 $testEnv = Join-Path $testRoot '.env.local'
 $settings.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" } | Set-Content -LiteralPath $testEnv -Encoding utf8
 & (Join-Path $PSScriptRoot 'setup-local-database.ps1') -EnvironmentFile $testEnv
+Get-Content (Join-Path $root 'tests/fixtures/verified-assets.sql') -Raw | & docker compose --env-file $testEnv exec -T postgres psql -v ON_ERROR_STOP=1 -U $settings['HTQLHDK_DB_ADMIN_USER'] -d $settings['HTQLHDK_DB_NAME']
+if ($LASTEXITCODE -ne 0) { throw 'Isolated ownership fixtures failed.' }
 $prior = @{}
 foreach ($key in $settings.Keys) { $prior[$key] = [Environment]::GetEnvironmentVariable($key); [Environment]::SetEnvironmentVariable($key,$settings[$key],'Process') }
 $names = @('HTQLHDK_APP_ROOT','ASPNETCORE_ENVIRONMENT','HTQLHDK_TEST_URL','HTQLHDK_TEST_ROOT','HTQLHDK_TEST_DATABASE_URL')

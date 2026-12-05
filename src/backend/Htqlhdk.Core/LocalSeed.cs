@@ -34,7 +34,7 @@ public static class LocalSeed
                 ("SHOP-DEMO", "Website bán hàng mẫu", "https://shop.example.invalid/", "owner"),
                 ("PORTAL-DEMO", "Cổng thông tin mẫu", "https://portal.example.invalid/", "owner2") })
             {
-                JsonObject asset = await db.OneAsync("INSERT INTO asset(code,name,base_url,environment,owner_id,security_officer_id,operator_id,remediator_id,criticality,created_by) VALUES(@code,@name,@url,'Test',@owner,@security,@operator,@remediator,'High',@owner) RETURNING id", ct,
+                JsonObject asset = await db.OneAsync("INSERT INTO asset(code,name,base_url,environment,owner_id,security_officer_id,operator_id,remediator_id,criticality,created_by,ownership) VALUES(@code,@name,@url,'Test',@owner,@security,@operator,@remediator,'High',@owner,jsonb_build_object('status','Verified','method','File','ownerId',@owner,'targetUrl',@url,'verifiedAt',now(),'validUntil',now()+interval '30 days','fixture',true)) RETURNING id", ct,
                     ("code", code), ("name", name), ("url", url), ("owner", users[owner]), ("security", users["security"]), ("operator", users["operator"]), ("remediator", users["remediator"]));
                 long assetId = asset.Number("id");
                 foreach ((string username, string role) in new[] { ("security", "SECURITY"), ("operator", "SCAN_OPERATOR"), ("remediator", "REMEDIATOR"), ("auditor", "AUDITOR") })
@@ -69,6 +69,7 @@ public static class LocalSeed
             await Access.AuditAsync(db, await Actor.LoadAsync(db, users["admin"], ct), "user.local-seed", "users", "0", Guid.NewGuid(), ct);
         }
         await db.ExecuteAsync("UPDATE asset a SET operator_id=@operator,remediator_id=@remediator WHERE a.code IN('SHOP-DEMO','PORTAL-DEMO') AND a.operator_id IS NULL AND EXISTS(SELECT 1 FROM user_role WHERE asset_id=a.id AND user_id=@operator AND role_code='SCAN_OPERATOR' AND revoked_at IS NULL)", ct, ("operator", users["operator"]), ("remediator", users["remediator"]));
+        await db.ExecuteAsync("UPDATE asset SET ownership=jsonb_build_object('status','Verified','method','File','ownerId',owner_id,'targetUrl',base_url,'verifiedAt',now(),'validUntil',now()+interval '30 days','fixture',true) WHERE code IN('SHOP-DEMO','PORTAL-DEMO') AND base_url IN('https://shop.example.invalid/','https://portal.example.invalid/')", ct);
         await db.CommitAsync(ct);
         if (credentials.Count > 0)
         {

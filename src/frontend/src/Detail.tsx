@@ -6,6 +6,7 @@ import { actions, choices, reason, workflowLabels } from './forms';
 import type { FormSpec, Inputs } from './forms';
 import { ResourceContext } from './ResourceIdentity';
 import { contextualTabs, scanSources, sourceLabel } from './resourceContext';
+import { OwnershipVerification } from './OwnershipVerification';
 
 const describe: Record<string, string> = {
   baseUrl: 'URL tài sản',
@@ -268,6 +269,13 @@ export function Detail({
       )}
       {tab === 'assets' && !row.securityOfficerId && (
         <p className="muted">Chờ ADMIN phân công security, operator và remediator phụ trách.</p>
+      )}
+      {tab === 'assets' && (
+        <OwnershipVerification
+          key={number(row, 'id')}
+          assetId={number(row, 'id')}
+          reload={reload}
+        />
       )}
       {tab === 'workflow-reports' && (
         <section className="detail-section">

@@ -54,7 +54,17 @@ try {
     if ($current -eq $secondExpected) {
         ($thirdSource -replace 'COMMIT;\s*$', "COMMENT ON SCHEMA htqlhdk IS '$thirdExpected';`nCOMMIT;") | & docker @baseArgs
         if ($LASTEXITCODE -ne 0) { throw 'Workflow migration failed.' }
-    } elseif ($current -ne $thirdExpected) { throw 'Workflow migration incompatible version.' }
+    } elseif ($current -ne $thirdExpected -and -not $current.StartsWith("$thirdExpected V004 sha256=",[StringComparison]::Ordinal)) { throw 'Workflow migration incompatible version.' }
+    $fourth = Get-Content -LiteralPath (Join-Path $root 'ops/core-migrations/V004__manifest.json') -Raw | ConvertFrom-Json
+    $fourthSource = [IO.File]::ReadAllText((Join-Path $root $fourth.file)).Replace("`r`n","`n").Replace("`r","`n")
+    $fourthHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($fourthSource))).ToLowerInvariant()
+    if ($fourthHash -ne $fourth.sha256) { throw 'Ownership migration checksum mismatch.' }
+    $current = ((& docker @baseArgs -At -c "SELECT obj_description(oid,'pg_namespace') FROM pg_namespace WHERE nspname='htqlhdk'") -join "`n").Trim()
+    $fourthExpected = "$thirdExpected V004 sha256=$fourthHash"
+    if ($current -eq $thirdExpected) {
+        ($fourthSource -replace 'COMMIT;\s*$', "COMMENT ON SCHEMA htqlhdk IS '$fourthExpected';`nCOMMIT;") | & docker @baseArgs
+        if ($LASTEXITCODE -ne 0) { throw 'Ownership migration failed.' }
+    } elseif ($current -ne $fourthExpected) { throw 'Ownership migration incompatible version.' }
     $verify = 'DO $$ BEGIN IF (SELECT count(*) FROM information_schema.tables WHERE table_schema=''htqlhdk'' AND table_type=''BASE TABLE'') <> 14 THEN RAISE EXCEPTION ''Expected exactly 14 business tables''; END IF; END $$;'
     $verify | & docker @baseArgs
     if ($LASTEXITCODE -ne 0) { throw 'Core13 verification failed.' }

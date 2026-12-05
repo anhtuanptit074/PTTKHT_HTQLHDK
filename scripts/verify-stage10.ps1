@@ -21,6 +21,7 @@ $requiredFiles = @(
     'ops/core-migrations/V001__core13.sql', 'ops/core-migrations/V001__manifest.json',
     'ops/core-migrations/V002__core_integrity.sql', 'ops/core-migrations/V002__manifest.json',
     'ops/core-migrations/V003__review_workflow.sql', 'ops/core-migrations/V003__manifest.json',
+    'ops/core-migrations/V004__website_ownership.sql', 'ops/core-migrations/V004__manifest.json',
     '.github/workflows/ci.yml', '.github/workflows/dependency-review.yml'
 )
 
@@ -38,7 +39,7 @@ foreach ($version in $allVersions) {
     Assert-True ($version -match '^\d+\.\d+\.\d+$') "Frontend dependency is not exact: $version"
 }
 
-foreach ($version in @('V001','V002','V003')) {
+foreach ($version in @('V001','V002','V003','V004')) {
     $manifest = Get-Content -Raw -LiteralPath (Join-Path $root "ops/core-migrations/${version}__manifest.json") | ConvertFrom-Json
     $path = Join-Path $root $manifest.file
     Assert-True (Test-Path -LiteralPath $path) "Missing migration: $($manifest.file)"

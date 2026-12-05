@@ -36,6 +36,9 @@ if (core13)
     builder.Services.AddSingleton<CoreDatabase>();
     builder.Services.AddSingleton(_ => CoreConfiguration.Storage(builder.Environment.IsDevelopment()));
     builder.Services.AddSingleton<CoreService>();
+    builder.Services.AddSingleton<IWebsiteOwnershipProbe>(_ => new OwnershipProbe());
+    builder.Services.AddSingleton<WebsiteOwnershipProcessor>();
+    builder.Services.AddHostedService<OwnershipVerificationWorker>();
     builder.Services.AddHostedService<Core13Worker>();
 }
 else if (startupOptions.Enabled)

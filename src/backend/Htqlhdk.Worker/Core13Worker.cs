@@ -43,9 +43,15 @@ public sealed class Core13Worker(CoreDatabase database, CoreService service, IZa
     public async Task ScheduleAsync(CancellationToken ct)
     {
         await using DbSession db = await database.OpenAsync(ct);
-        List<JsonObject> plans = await db.QueryAsync("SELECT p.* FROM scan_plan p WHERE status='Active' ORDER BY id FOR UPDATE SKIP LOCKED", ct);
+        List<JsonObject> plans = await db.QueryAsync("SELECT p.*,ownership_current(s.asset_id) AS ownership_verified FROM scan_plan p JOIN asset_scope_revision s ON s.id=p.scope_id WHERE p.status='Active' ORDER BY p.id FOR UPDATE OF p SKIP LOCKED", ct);
         foreach (JsonObject plan in plans)
         {
+            if (!plan.Flag("ownershipVerified"))
+            {
+                await db.ExecuteAsync("UPDATE scan_plan SET status='Paused' WHERE id=@id", ct, ("id", plan.Number("id")));
+                await Access.AuditAsync(db, null, "worker.ownership-required", "plans", plan.Number("id").ToString(CultureInfo.InvariantCulture), Guid.NewGuid(), ct, reason: "Xác minh quyền kiểm soát website chưa hợp lệ hoặc đã hết hạn.");
+                continue;
+            }
             List<JsonObject> existing = await db.QueryAsync("SELECT max(scheduled_for) AS last FROM scan_run WHERE plan_id=@id", ct, ("id", plan.Number("id")));
             DateTime? last = existing[0].NullableDate("last");
             DateTime? due = plan.Text("planKind") == "Verification" ? last is null ? plan.Date("requestedFor") : null :
@@ -90,7 +96,9 @@ public sealed class Core13Worker(CoreDatabase database, CoreService service, IZa
             int maximum = checked((int)profile.Number("maxDurationMinutes"));
             int stage = Math.Max(1, maximum / (profile.Flag("activeScanEnabled") ? 5 : 3));
             ZapJobSpecification job = new(run.Number("id"), run.Text("code"), plan.Number("id"), scope.Number("assetId"), actor.Id,
-                [asset.Text("baseUrl")], rules.Select(r => new ZapScopeRule(r.Effect, r.TargetType, r.TargetValue, r.MatchMode)).ToArray(),
+                [asset.Text("baseUrl")], rules.Select(r => r.Effect == "Include" && r.TargetType == "Domain" ?
+                    new ZapScopeRule("Include", "URL", WebsiteOwnership.Origin(asset.Text("baseUrl")) + "/", "Prefix") :
+                    new ZapScopeRule(r.Effect, r.TargetType, r.TargetValue, r.MatchMode)).ToArray(),
                 Enum.Parse<ZapSpiderKind>(profile.Text("spiderKind")), profile.Flag("activeScanEnabled"), Enum.Parse<ZapAuthenticationKind>(profile.Text("authKind")),
                 profile.Optional("authHeaderName"), profile.Optional("authSecretRef"), stage, stage, stage, Math.Max(1, stage / 2),
                 checked((int)profile.Number("requestDelayMs")), checked((int)profile.Number("threadPerHost")), DateTimeOffset.UtcNow, maximum);

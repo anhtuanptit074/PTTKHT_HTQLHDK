@@ -18,6 +18,20 @@ Worker sẵn sàng nhưng **tự động quét ZAP mặc định tắt**. Có th
 
 ## Nghiệp vụ và quyền
 
+Trước khi quét, chủ tài sản phải mở chi tiết website và hoàn tất **Xác minh quyền kiểm soát website**:
+
+1. Chọn **File** hoặc **DNS TXT**, tạo mã xác minh có hiệu lực 30 phút.
+2. Với File, tải file và đặt tại đúng URL `/.well-known/htqlhdk-verification/<mã>.txt` được hiển thị; nội dung chỉ gồm giá trị được cấp. URL phải trả 200 trực tiếp, không đăng nhập hoặc chuyển hướng; với website Internet, hỗ trợ cổng 80/443 và kiểm tra chứng chỉ HTTPS bình thường.
+3. Với DNS TXT, tạo bản ghi TXT trực tiếp tại `_htqlhdk-verification.<hostname>` với đúng giá trị được cấp, rồi chờ DNS cập nhật. Không dùng bản ghi của tên miền cha hoặc CNAME để thay thế.
+4. Chọn **Kiểm tra xác minh**. Worker Windows kiểm tra file hoặc truy vấn TXT qua DNS-over-HTTPS của Cloudflare. API không nhận kết quả xác minh do trình duyệt tự gửi.
+5. Khi **Đã xác minh**, tiếp tục xác nhận phạm vi và xét duyệt kế hoạch theo vai trò. Xác minh có hiệu lực 30 ngày, gắn với tài sản, URL và chủ tài sản. Đổi URL/chủ tài sản hoặc tạo mã mới làm mất hiệu lực cũ; kế hoạch phải được tiếp tục/xét duyệt phù hợp sau khi xác minh lại.
+
+API, worker và database đều chặn quét khi xác minh chưa hợp lệ. Luật Include chỉ được bao phủ cùng origin của tài sản; website/hostname/cổng khác phải được khai báo và xác minh riêng. Xác minh quyền kiểm soát không thay thế việc được cho phép kiểm thử.
+
+Worker mặc định từ chối lấy file từ IP nội bộ, loopback, link-local và địa chỉ metadata; không theo chuyển hướng và ghim địa chỉ IP khi kết nối. Nếu cần quét website mẫu nội bộ do bạn quản lý, quản trị viên máy quét có thể đặt **đúng origin** trong `HTQLHDK_OWNERSHIP_PRIVATE_ORIGINS`, ví dụ `http://host.docker.internal:8088`; cấu hình này chỉ ở worker, không do người dùng website tự đặt.
+
+Các tài sản đã có phải xác minh trước lần quét mới; migration V004 giữ nguyên lịch sử và tạm dừng kế hoạch đang hoạt động. `--seed-local` chỉ đánh dấu các tài sản mẫu `.example.invalid` cố định trong môi trường Local/Development; fixture của kiểm thử nghiệp vụ chỉ được cài vào database `htqlhdk_core_test_local`. Kiểm thử ownership riêng dùng HTTP thật và không nhận fixture này. Chạy `python tests/ownership/run.py` sau khi build để kiểm tra toàn bộ luồng và chống vượt chặn.
+
 | Vai trò | Công việc |
 |---|---|
 | Chủ tài sản | Khai báo, xem tài sản sở hữu, xác nhận phạm vi; được suy ra từ người sở hữu tài sản |

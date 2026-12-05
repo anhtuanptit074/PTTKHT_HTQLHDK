@@ -96,7 +96,7 @@ public sealed partial class CoreService
     public static async Task ValidatePlanAsync(DbSession db, JsonObject plan, DateTime when, CancellationToken ct, DateTime? deadline = null)
     {
         JsonObject scope = await db.OneAsync("SELECT status,asset_id,effective_from,effective_until FROM asset_scope_revision WHERE id=@id", ct, ("id", plan.Number("scopeId")));
-        JsonObject asset = await db.OneAsync("SELECT status,base_url,operator_id,security_officer_id FROM asset WHERE id=@id FOR SHARE", ct, ("id", scope.Number("assetId")));
+        JsonObject asset = await db.OneAsync("SELECT status,base_url,operator_id,security_officer_id,owner_id,ownership FROM asset WHERE id=@id FOR SHARE", ct, ("id", scope.Number("assetId")));
         JsonObject profile = await db.OneAsync("SELECT status,max_duration_minutes,service_user_id FROM zap_scan_profile WHERE id=@id FOR SHARE", ct, ("id", plan.Number("zapProfileId")));
         Fields.Require(asset.NullableNumber("operatorId") == plan.Number("operatorId"), "Operator của kế hoạch không còn phụ trách tài sản.");
         Fields.Require(asset.NullableNumber("securityOfficerId") is not null, "Tài sản chưa có người phê duyệt.");
@@ -110,6 +110,9 @@ public sealed partial class CoreService
         Fields.Require(ScopeRules.Contains(await RulesAsync(db, plan.Number("scopeId"), ct), asset.Text("baseUrl")), "URL tài sản ngoài phạm vi.");
         List<ScanWindow> windows = await WindowsAsync(db, plan.Number("scopeId"), ct);
         DateTime finishBy = deadline ?? when.AddMinutes(profile.Number("maxDurationMinutes"));
+        WebsiteOwnership.RequireCurrent(asset, DateTime.UtcNow);
+        WebsiteOwnership.RequireCurrent(asset, finishBy);
+        WebsiteOwnership.RequireSameOrigin(await RulesAsync(db, plan.Number("scopeId"), ct), asset.Text("baseUrl"));
         if (plan.Optional("planKind") == "Periodic")
         {
             Fields.Require(when >= plan.Date("effectiveFrom") && (plan.NullableDate("effectiveUntil") is not DateTime planUntil || finishBy <= planUntil), "Lần quét vượt thời gian hiệu lực kế hoạch.");

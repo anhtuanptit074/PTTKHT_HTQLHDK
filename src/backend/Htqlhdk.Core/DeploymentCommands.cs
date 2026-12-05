@@ -53,7 +53,7 @@ public static partial class DeploymentCommands
         if (!Directory.Exists(migrations)) { migrations = Path.Combine(CoreConfiguration.Root(), "ops", "core-migrations"); }
         // Validate the complete set before making any database changes.
         List<(string Version, string Hash, string Sql)> sources = [];
-        foreach (string version in new[] { "V001", "V002", "V003" })
+        foreach (string version in new[] { "V001", "V002", "V003", "V004" })
         {
             using JsonDocument manifest = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(migrations, version + "__manifest.json"), ct));
             string filename = Path.GetFileName(manifest.RootElement.GetProperty("file").GetString()!);
