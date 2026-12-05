@@ -26,12 +26,22 @@ function Save-Json($Value, [string]$Path) {
     if (Test-Path -LiteralPath $Path) { [IO.File]::Replace($temporary, $Path, ($Path + '.backup')) }
     else { [IO.File]::Move($temporary, $Path) }
 }
+function Read-Json([string]$Path) {
+    # Readers must allow the supervisor to atomically replace its state file.
+    $stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, ([IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete))
+    try {
+        $reader = New-Object IO.StreamReader($stream, [Text.Encoding]::UTF8)
+        try { return ($reader.ReadToEnd() | ConvertFrom-Json) }
+        finally { $reader.Dispose() }
+    }
+    finally { $stream.Dispose() }
+}
 function Write-WorkerLog([string]$Message) {
     ('{0} {1}' -f [DateTime]::UtcNow.ToString('o'), $Message) | Add-Content -LiteralPath (Join-Path $logRoot 'supervisor.log') -Encoding UTF8
 }
 function Get-CurrentRelease {
     if (-not (Test-Path -LiteralPath $currentFile)) { throw 'No published worker. Run -Action Install first.' }
-    $manifest = Get-Content -LiteralPath $currentFile -Raw | ConvertFrom-Json
+    $manifest = Read-Json $currentFile
     if ($manifest.release -notmatch '^[a-f0-9]{40}-[a-f0-9]{8}$') { throw 'Invalid worker release pointer.' }
     $directory = Join-Path $releasesRoot $manifest.release
     if (-not (Test-Path -LiteralPath (Join-Path $directory 'Htqlhdk.Worker.exe'))) { throw 'Published worker is missing.' }
@@ -46,7 +56,7 @@ function Get-ManagedWorkers {
 function Get-Supervisor {
     if (-not (Test-Path -LiteralPath $stateFile)) { return $null }
     try {
-        $state = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
+        $state = Read-Json $stateFile
         $process = Get-CimInstance Win32_Process -Filter ("ProcessId={0}" -f [int]$state.supervisorId)
         if ($process -and $process.CommandLine -and $process.CommandLine.IndexOf($scriptFile, [StringComparison]::OrdinalIgnoreCase) -ge 0 -and
             $process.CommandLine -match '(?i)-Action\s+Run' -and [string]$process.CreationDate.ToUniversalTime().Ticks -eq $state.supervisorCreatedTicks) { return $process }
@@ -106,7 +116,8 @@ function Stop-CloudWorker {
 function Wait-WorkerReady([string]$Commit) {
     for ($attempt = 0; $attempt -lt 60; $attempt++) {
         if (Test-Path -LiteralPath $stateFile) {
-            $state = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
+            try { $state = Read-Json $stateFile }
+            catch [IO.IOException] { Start-Sleep -Milliseconds 200; continue }
             if ($state.phase -eq 'Running' -and $state.commit -eq $Commit -and (Get-Supervisor) -and @(Get-ManagedWorkers).Count -eq 1 -and
                 (Test-Path -LiteralPath $state.stdout) -and (Select-String -LiteralPath $state.stdout -Pattern 'Core13 worker ready' -Quiet)) {
                 Write-Output 'PASS: updated cloud worker is running and ready.'
