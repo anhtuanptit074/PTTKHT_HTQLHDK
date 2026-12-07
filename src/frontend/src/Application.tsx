@@ -797,10 +797,10 @@ export function Application() {
                         <div className="summary-row" key={text(row, label)}>
                           <Badge value={row[label]} />
                           <div className="bar-track">
-                            <div
-                              style={{
-                                width: `${(number(row, 'count') / Math.max(...page(data[key]).map((r) => number(r, 'count')), 1)) * 100}%`,
-                              }}
+                            <progress
+                              aria-label={`${title}: ${number(row, 'count')}`}
+                              value={number(row, 'count')}
+                              max={Math.max(...page(data[key]).map((r) => number(r, 'count')), 1)}
                             />
                           </div>
                           <strong>{number(row, 'count')}</strong>
@@ -966,7 +966,11 @@ export function Application() {
                               date(row[key])
                             ) : kind === 'progress' ? (
                               <div className="progress">
-                                <span style={{ width: `${number(row, key)}%` }} />
+                                <progress
+                                  aria-label="Tiến độ khắc phục"
+                                  value={number(row, key)}
+                                  max={100}
+                                />
                                 <small>{number(row, key)}%</small>
                               </div>
                             ) : key === 'isActive' ? (

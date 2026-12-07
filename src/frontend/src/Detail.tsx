@@ -284,7 +284,7 @@ export function Detail({
             {Object.entries((row.content as Row) || {}).map(([key, value]) => (
               <div key={key}>
                 <dt>{workflowLabels[key] || key}</dt>
-                <dd style={{ whiteSpace: 'pre-wrap' }}>{String(value)}</dd>
+                <dd className="preserve-lines">{String(value)}</dd>
               </div>
             ))}
           </dl>
